@@ -4844,8 +4844,12 @@ async function saveUsers(u){
 // Sin odómetro: millas del viaje = GPS/ruta capturada o ruta ZIP a ZIP. Se aplica a todos los viajes al leerlos,
 // así todas las pantallas (tarjetas, historial, reportes, MPG, Excel) usan el mismo número.
 function routeMilesOf(t){ if(!t) return 0; if(t.pickupAddress && t.deliveryAddress && parseFloat(t.routeMiles)>0) return Math.round(parseFloat(t.routeMiles)); return Math.round(parseFloat(t.roadMiles)||parseFloat(t.routeMiles)||0); }
+// Montos que alguna tarea o pantalla guardó como texto ("1500") se pasan a número; si no, las sumas pegan texto ($15,000).
+const TRIP_NUM_FIELDS=['loadVal','lineHaul','driver','totalCost','totalGal','fee','factoringFee','net','rcRate','extrasTotal','payPct','brokerFeePct','factoringFeePct','accTotal','accDriver'];
 function normTripMiles(list){
-  (list||[]).forEach(t=>{ if(!t) return; const m=routeMilesOf(t); if(!m) return;
+  (list||[]).forEach(t=>{ if(!t) return;
+    TRIP_NUM_FIELDS.forEach(f=>{ const v=t[f]; if(typeof v==='string'){ const n=parseFloat(v.replace(/[$,\s]/g,'')); if(v.trim()!==''&&isFinite(n)) t[f]=n; } });
+    const m=routeMilesOf(t); if(!m) return;
     if(t.miles!==m) t.miles=m;
     const g=parseFloat(t.totalGal)||0; const mpg=g>0?parseFloat((m/g).toFixed(2)):0; if(t.mpgReal!==mpg) t.mpgReal=mpg;
     const c=parseFloat(t.totalCost)||0; const cpm=c>0?parseFloat((c/m).toFixed(4)):0; if(t.cpm!=null && t.cpm!==cpm) t.cpm=cpm; });
@@ -8986,6 +8990,12 @@ async function addTrip(){
 
 // ADMIN EDIT PROFIT MODAL
 let _editExtras = [];
+// Valores del formulario al abrir "Editar": si el admin no tocó un campo, al guardar se usa el valor actual del viaje
+// (así no se borra un diésel, RC o pago que otra tarea o el driver guardó mientras el formulario estaba abierto).
+let _editOpenSnap = {};
+function _edUnch(i){const el=document.getElementById(i);return !!el&&(i in _editOpenSnap)&&el.value===_editOpenSnap[i];}
+// Número del formulario: vacío = se queda el valor anterior; 0 sí se guarda como 0.
+function _edNum(i,old){const el=document.getElementById(i);const v=el?String(el.value).trim():'';if(v==='')return old;const n=parseFloat(v);return isNaN(n)?old:n;}
 
 const EXTRA_TIPOS = ['Reparaciones','Peajes','Multas','Comida','Hotel','Otro'];
 
@@ -9022,7 +9032,7 @@ function renderEditExtras(){
 }
 
 function openEditModal(tripId){
-  const t=loadTrips().find(x=>x.id===tripId); if(!t)return;
+  const t=loadTrips().find(x=>String(x.id)===String(tripId)); if(!t)return;
   document.getElementById('edit-trip-id').value=tripId;
   document.getElementById('edit-modal-sub').textContent=`${t.city1||t.z1||'—'} → ${t.city2||t.z2||'—'} · ${fmtDate(t.date)}`;
 
@@ -9072,16 +9082,18 @@ function openEditModal(tripId){
   _editExtras=(t.extras||[]).map(e=>({...e}));
   renderEditExtras();
 
+  _editOpenSnap={};
+  ['edit-diesel','edit-gallons','edit-pay-pct','edit-pay-status','edit-pay-notes','edit-rc'].forEach(i=>{const el=document.getElementById(i); if(el) _editOpenSnap[i]=el.value;});
   document.getElementById('edit-modal').classList.add('open');
   previewEdit();
 }
 
 function previewEdit(){
-  const id=parseInt(document.getElementById('edit-trip-id').value);
-  const t=loadTrips().find(x=>x.id===id); if(!t)return;
+  const id=document.getElementById('edit-trip-id').value;
+  const t=loadTrips().find(x=>String(x.id)===String(id)); if(!t)return;
   const lineHaulE=parseFloat(document.getElementById('edit-load').value)||0;
-  const diesel=parseFloat(document.getElementById('edit-diesel').value)||t.totalCost||0;
-  const payPct=parseFloat(document.getElementById('edit-pay-pct').value)||t.payPct||0;
+  const diesel=_edUnch('edit-diesel')?(t.totalCost||0):_edNum('edit-diesel',t.totalCost||0);
+  const payPct=_edUnch('edit-pay-pct')?(t.payPct||0):_edNum('edit-pay-pct',t.payPct||0);
   const accE=readAcc('ed-acc',payPct), accTE=accTotals(accE); accSum('ed-acc',payPct);
   const loadVal=parseFloat((lineHaulE+accTE.total).toFixed(2));
   const extrasTotal=_editExtras.reduce((a,e)=>a+(parseFloat(e.monto)||0),0);
@@ -9114,8 +9126,8 @@ function previewEdit(){
 }
 
 async function saveEditModal(){
-  const id=parseInt(document.getElementById('edit-trip-id').value);
-  const trips=loadTrips(); const idx=trips.findIndex(x=>x.id===id); if(idx<0)return;
+  const id=document.getElementById('edit-trip-id').value;
+  const trips=loadTrips(); const idx=trips.findIndex(x=>String(x.id)===String(id)); if(idx<0){ alert('No encontré este viaje para guardarlo. Recarga la página e intenta otra vez.'); return; }
   const t=trips[idx];
 
   // Driver
@@ -9131,20 +9143,20 @@ async function saveEditModal(){
   const newState1=(document.getElementById('edit-state1').value||t.state1||'').toUpperCase();
   const newCity2=document.getElementById('edit-city2').value||t.city2||'';
   const newState2=(document.getElementById('edit-state2').value||t.state2||'').toUpperCase();
-  const newMiStart=parseFloat(document.getElementById('edit-mi-start').value)||t.miStart||0;
-  const newMiEnd=parseFloat(document.getElementById('edit-mi-end').value)||t.miEnd||0;
+  const newMiStart=_edNum('edit-mi-start',t.miStart||0);
+  const newMiEnd=_edNum('edit-mi-end',t.miEnd||0);
   // Sin odómetro: millas del viaje = GPS/ruta o ruta ZIP a ZIP
   const newMiles=routeMilesOf(t)||null;
-  const newMpg=parseFloat(document.getElementById('edit-mpg').value)||t.mpg||8;
-  const newGallons=parseFloat(document.getElementById('edit-gallons').value)||t.totalGal||0;
-  const newDiesel=parseFloat(document.getElementById('edit-diesel').value)||t.totalCost||0;
-  const newPayPct=parseFloat(document.getElementById('edit-pay-pct').value)||t.payPct||0;
-  const newPayStatus=document.getElementById('edit-pay-status').value||t.payStatus||'unpaid';
-  const newPayNotes=document.getElementById('edit-pay-notes').value||t.payNotes||'';
+  const newMpg=_edNum('edit-mpg',t.mpg||8);
+  const newGallons=_edUnch('edit-gallons')?(t.totalGal||0):_edNum('edit-gallons',t.totalGal||0);
+  const newDiesel=_edUnch('edit-diesel')?(t.totalCost||0):_edNum('edit-diesel',t.totalCost||0);
+  const newPayPct=_edUnch('edit-pay-pct')?(t.payPct||0):_edNum('edit-pay-pct',t.payPct||0);
+  const newPayStatus=_edUnch('edit-pay-status')?(t.payStatus||'unpaid'):(document.getElementById('edit-pay-status').value||t.payStatus||'unpaid');
+  const newPayNotes=_edUnch('edit-pay-notes')?(t.payNotes||''):document.getElementById('edit-pay-notes').value;
   const newBroker=document.getElementById('edit-broker').value.trim()||t.broker||'LA TI SERVICES LLC';
   const brokerFeeRaw=document.getElementById('edit-broker-fee').value;
   const newBrokerFeePct=brokerFeeRaw!==''?parseFloat(brokerFeeRaw):((t.brokerFeePct!=null&&!isNaN(t.brokerFeePct))?t.brokerFeePct:13);
-  const newRc=document.getElementById('edit-rc').value.trim();
+  const newRc=_edUnch('edit-rc')?(t.rc||''):document.getElementById('edit-rc').value.trim();
   const newBrokerName=bfCanon(document.getElementById('edit-brokername').value.trim());
   const factoringFeeRaw=document.getElementById('edit-factoring').value;
   const newFactoringFeePct=factoringFeeRaw!==''?parseFloat(factoringFeeRaw):((t.factoringFeePct!=null&&!isNaN(t.factoringFeePct))?t.factoringFeePct:0);
@@ -10572,7 +10584,7 @@ function exportDispatcherPayCSV(){
 // FILTER (historial)
 function isoLocal(d){d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function addDays(d,n){const dt=new Date(d);dt.setDate(dt.getDate()+n);return dt.toISOString().slice(0,10);}
+function addDays(d,n){const dt=(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))?new Date(d+'T12:00:00'):new Date(d);dt.setDate(dt.getDate()+n);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
 function quickFilter(type,el){
   document.querySelectorAll('.qf-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
   const today=todayStr();const now=new Date();let from,to;
@@ -16814,6 +16826,14 @@ function saveGasto(){
     { const od=parseFloat((document.getElementById('gasto-odo')||{}).value)||0; if(od>0) newLoad.odoTyped=Math.round(od); }
   }
 
+  // Recibo duplicado: misma fecha, mismo tipo, mismos galones y total en cualquier viaje de este driver
+  if(newLoad.tipo!=='otro'){
+    const _who=t.driverUser||username;
+    const _dup=trips.filter(function(x){return x&&(x.id===t.id||(_who&&x.driverUser===_who));}).some(function(x){
+      return (x.fuelLoads||[]).some(function(l){ return (l.tipo||'diesel')===newLoad.tipo && l.date===newLoad.date && Math.abs((parseFloat(l.gal)||0)-newLoad.gal)<0.01 && Math.abs((parseFloat(l.cost)||0)-newLoad.cost)<0.02; });
+    });
+    if(_dup && !confirm('⚠️ Ya hay una carga de '+(newLoad.tipo==='def'?'DEF':'diésel')+' del '+newLoad.date+' con '+newLoad.gal+' gal y $'+newLoad.cost.toFixed(2)+'. Parece duplicado.\n\n¿Guardarla de todos modos?')) return;
+  }
   const extraFiles = gastoTipoActual==='diesel' ? Object.assign({}, gastoExtraFiles) : {};
   Object.keys(extraFiles).forEach(function(k){ newLoad[k+'Status']='uploading'; });
   const updatedLoads = (t.fuelLoads||[]).concat([newLoad]);
@@ -20258,7 +20278,7 @@ function ctRenderMore(tab,p,body){
     if(admin) h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;">
       <select id="ct-cap-socio" style="${inp}">${S.map(s=>`<option>${ctE(s.name)}</option>`).join('')}</select>
       <select id="ct-cap-type" style="${inp}"><option value="retiro">Retiro (sacó dinero)</option><option value="aporte">Aporte (metió dinero)</option></select>
-      <input id="ct-cap-date" type="date" value="${new Date().toISOString().slice(0,10)}" style="${inp}"><input id="ct-cap-amt" type="number" step="0.01" min="0" placeholder="Monto $" style="${inp}width:110px;">
+      <input id="ct-cap-date" type="date" value="${todayStr()}" style="${inp}"><input id="ct-cap-amt" type="number" step="0.01" min="0" placeholder="Monto $" style="${inp}width:110px;">
       <input id="ct-cap-note" placeholder="Nota (ej. transferencia Zelle)" style="${inp}flex:1;min-width:160px;"><button class="btn-sm" onclick="ctCapAdd()">+ Agregar</button></div>`;
     h+=`<div style="font-weight:800;font-size:13px;margin:14px 0 6px;">Movimientos de ${p.y}</div>`+(L.length?`<table style="width:100%;border-collapse:collapse;font-size:12.5px;">`+L.map(x=>`<tr><td style="${td}white-space:nowrap;">${ctE(x.date)}</td><td style="${td}">${ctE(x.socio)}</td><td style="${td}">${x.type==='aporte'?'Aporte':'Retiro'}</td><td style="${td}">${ctE(x.note||'')}</td>${R(txNum(x.amount),'font-weight:700;color:'+(x.type==='aporte'?'var(--green)':'var(--red)')+';')}<td style="${td}">${admin?`<button class="btn-sm" onclick="ctCapDel('${ctE(x.id)}')">Borrar</button>`:''}</td></tr>`).join('')+`</table>`:'<div class="empty">Todavía no hay aportes ni retiros anotados este año.</div>');
     h+=`<div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.45;">Los retiros de los socios no son gasto de la empresa: se anotan aquí. Lo de "apartar para impuestos" es una guía para los pagos estimados de cada socio; tu contador te dice la cantidad exacta.</div>`;
@@ -20293,7 +20313,7 @@ function ctRenderMore(tab,p,body){
     {k:`est3-${N}`,d:`${N}-09-15`,t:`Pago estimado del 3.er trimestre de ${N} (y 1065 si se extendió).`}];
   const once=[{k:'bank',t:'Cuenta de banco y tarjeta solo de la empresa'},{k:'books',t:'Software de contabilidad o bookkeeper conectado al banco'},{k:'oa',t:'Operating agreement firmado por los socios'},{k:'w9',t:'W-9 de cada driver y decidir 1099 o W-2 con el contador'},{k:'truckdocs',t:'Contrato, título y préstamo de cada camión guardados en Drive'},{k:'nyhut',t:'Revisar si necesitan NY HUT (viajes a Nueva York)'},{k:'mcs150',t:'MCS-150 (DOT) actualizado en los últimos 2 años'}];
   const ck=(k,label,extra)=>{ const on=!!D.checks[k]; return `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--border);cursor:${admin?'pointer':'default'};"><input type="checkbox" ${on?'checked':''} ${admin?`onchange="ctCheck('${k}',this.checked)"`:'disabled'} style="margin-top:3px;"><span style="flex:1;font-size:13px;${on?'color:var(--text3);text-decoration:line-through;':''}">${label}${on?` <span style="font-size:11px;">(hecho ${ctE(String(D.checks[k]).slice(0,10))})</span>`:''}</span>${extra||''}</label>`; };
-  const today=new Date().toISOString().slice(0,10);
+  const today=todayStr();
   let h=`<div style="font-size:13px;color:var(--text2);margin-bottom:10px;line-height:1.5;">Fechas del año fiscal ${Y}. Ganancia de ${Y} hasta hoy: <b>${txM(P.net)}</b>. Para los estimados, cada socio debería ir apartando 25–30% de su parte: ${S.map(s=>ctE(s.name.split(' ')[0])+' '+txM(Math.max(P.net,0)*txNum(s.pct)/100*.25)+'–'+txM(Math.max(P.net,0)*txNum(s.pct)/100*.30)).join(' · ')}.</div>
     <div style="font-weight:800;font-size:13px;margin:6px 0;">Fechas límite</div>`+
     items.map(x=>{ const late=!D.checks[x.k]&&x.d<today, soon=!D.checks[x.k]&&!late&&(Date.parse(x.d)-Date.parse(today))<30*864e5; return ck(x.k,`<b>${x.d}</b> · ${x.t}`,late?'<span style="color:var(--red);font-size:11px;font-weight:700;">vencida</span>':soon?'<span style="color:#B45309;font-size:11px;font-weight:700;">pronto</span>':''); }).join('')+
@@ -20773,7 +20793,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-25j';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-29a';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

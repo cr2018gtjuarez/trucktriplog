@@ -4844,8 +4844,12 @@ async function saveUsers(u){
 // Sin odómetro: millas del viaje = GPS/ruta capturada o ruta ZIP a ZIP. Se aplica a todos los viajes al leerlos,
 // así todas las pantallas (tarjetas, historial, reportes, MPG, Excel) usan el mismo número.
 function routeMilesOf(t){ if(!t) return 0; if(t.pickupAddress && t.deliveryAddress && parseFloat(t.routeMiles)>0) return Math.round(parseFloat(t.routeMiles)); return Math.round(parseFloat(t.roadMiles)||parseFloat(t.routeMiles)||0); }
+// Montos que alguna tarea o pantalla guardó como texto ("1500") se pasan a número; si no, las sumas pegan texto ($15,000).
+const TRIP_NUM_FIELDS=['loadVal','lineHaul','driver','totalCost','totalGal','fee','factoringFee','net','rcRate','extrasTotal','payPct','brokerFeePct','factoringFeePct','accTotal','accDriver'];
 function normTripMiles(list){
-  (list||[]).forEach(t=>{ if(!t) return; const m=routeMilesOf(t); if(!m) return;
+  (list||[]).forEach(t=>{ if(!t) return;
+    TRIP_NUM_FIELDS.forEach(f=>{ const v=t[f]; if(typeof v==='string'){ const n=parseFloat(v.replace(/[$,\s]/g,'')); if(v.trim()!==''&&isFinite(n)) t[f]=n; } });
+    const m=routeMilesOf(t); if(!m) return;
     if(t.miles!==m) t.miles=m;
     const g=parseFloat(t.totalGal)||0; const mpg=g>0?parseFloat((m/g).toFixed(2)):0; if(t.mpgReal!==mpg) t.mpgReal=mpg;
     const c=parseFloat(t.totalCost)||0; const cpm=c>0?parseFloat((c/m).toFixed(4)):0; if(t.cpm!=null && t.cpm!==cpm) t.cpm=cpm; });
@@ -4933,29 +4937,137 @@ function promoteScheduled(trips){
   });
   return promoted;
 }
-async function storeTrips(trips){
+// ══ MEZCLA DE VIAJES (evita que un guardado borre lo que otro guardó) ══
+// Antes cada guardado reescribía TODOS los viajes con la copia de este equipo, y se perdían los cambios
+// que otra pantalla, otro celular o una tarea automática hicieron mientras tanto. Ahora, al guardar, se
+// compara contra la última copia que este equipo bajó de la nube (_tripsBase): solo se suben los campos
+// que este equipo cambió; lo demás se toma de la nube tal como está.
+let _tripsBase=null;            // Map id -> viaje (sin fotos) de la última copia sincronizada con la nube
+let _tripsUnsynced=null;        // {local, base} cuando no se pudo subir (sin señal); se mezcla al volver la señal
+let _storeChain=Promise.resolve();
+const _TRIP_IMG_KEYS=['bolImage','podImage','loadedImage','unloadedImage'];
+function _tClean(t){
+  if(!t||typeof t!=='object') return t;
+  const o={...t}; delete o._arch; _TRIP_IMG_KEYS.forEach(k=>{ if(o[k]) o[k]=null; });
+  if(Array.isArray(o.fuelLoads)) o.fuelLoads=o.fuelLoads.map(fl=>(fl&&fl.image)?{...fl,image:null}:fl);
+  return o;
+}
+function _sstr(v){
+  if(v===undefined) return 'u';
+  if(v===null||typeof v!=='object') return JSON.stringify(v);
+  if(Array.isArray(v)) return '['+v.map(_sstr).join(',')+']';
+  return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+_sstr(v[k])).join(',')+'}';
+}
+function _tbSet(list){ const m=new Map(); (list||[]).forEach(t=>{ if(t&&t.id!=null&&!t._arch) m.set(String(t.id),_tClean(t)); }); _tripsBase=m; }
+// Listas de objetos con id propio (cargas de diésel): se mezclan elemento por elemento
+function _mergeArr(b,l,c,key){
+  const B=new Map((b||[]).filter(x=>x&&x[key]!=null).map(x=>[String(x[key]),x]));
+  const L=new Map((l||[]).filter(x=>x&&x[key]!=null).map(x=>[String(x[key]),x]));
+  const out=[]; const seen=new Set();
+  (c||[]).forEach(ci=>{
+    if(!ci||ci[key]==null){ out.push(ci); return; }
+    const id=String(ci[key]); seen.add(id); const li=L.get(id), bi=B.get(id);
+    if(li) out.push(_mergeObj(bi||{},li,ci,true));
+    else if(bi && _sstr(_tClean(bi))===_sstr(_tClean(ci))) {/* este equipo lo quitó y nadie más lo cambió */}
+    else out.push(ci);
+  });
+  (l||[]).forEach(li=>{
+    if(!li||li[key]==null) return; const id=String(li[key]); if(seen.has(id)) return;
+    const bi=B.get(id);
+    if(bi && _sstr(_tClean(bi))===_sstr(_tClean(li))) return;  // otro lo quitó y aquí no se cambió
+    out.push(li);
+  });
+  return out;
+}
+function _isIdArr(a,key){ return Array.isArray(a)&&a.length>0&&a.every(x=>x&&typeof x==='object'&&x[key]!=null); }
+// Mezcla campo por campo: base = lo que este equipo bajó, l = lo que tiene ahora, c = lo que hay en la nube
+function _mergeObj(b,l,c,nested){
+  const r={...c};
+  const keys=new Set([...Object.keys(l||{}),...Object.keys(b||{})]);
+  keys.forEach(k=>{
+    if(k==='_arch') return;
+    const lv=l?l[k]:undefined, bv=b?b[k]:undefined, cv=c?c[k]:undefined;
+    const ls=_sstr(nested||k!=='fuelLoads'?lv:(lv||[]).map(_tClean)), bs=_sstr(nested||k!=='fuelLoads'?bv:(bv||[]).map(_tClean));
+    if(ls===bs) return;                                        // este equipo no tocó el campo
+    if(_sstr(cv)!==bs && (_isIdArr(lv,'loadId')||_isIdArr(cv,'loadId')||_isIdArr(bv,'loadId'))){ r[k]=_mergeArr(bv,lv,cv,'loadId'); return; }
+    if(lv===undefined) delete r[k]; else r[k]=lv;
+  });
+  return r;
+}
+function _mergeTripLists(local,cloud,base,delOK){
+  const C=new Map((cloud||[]).map(t=>[String(t.id),t]));
+  const out=[]; const used=new Set(); const del=delOK||new Set();
+  (local||[]).forEach(lt=>{
+    if(!lt||lt.id==null){ out.push(lt); return; }
+    const id=String(lt.id); const ct=C.get(id); const bt=base?base.get(id):undefined;
+    if(lt._arch){ out.push(lt); used.add(id); return; }              // viajes del archivo: se manejan aparte
+    if(ct){
+      used.add(id);
+      const ls=_sstr(_tClean(lt));
+      if(!bt){ out.push(lt); return; }                                // sin copia base: como antes
+      const bs=_sstr(bt), cs=_sstr(_tClean(ct));
+      if(ls===bs){ out.push(ct); return; }                            // aquí no cambió: lo de la nube
+      if(cs===bs||cs===ls){ out.push(lt); return; }                   // solo cambió aquí
+      out.push(_mergeObj(bt,lt,ct,false));                            // cambió en los dos lados
+    }else{
+      if(bt && _sstr(_tClean(lt))===_sstr(bt) && !del.has(id)) return; // lo borraron en otro equipo
+      out.push(lt);                                                   // viaje nuevo de este equipo
+    }
+  });
+  (cloud||[]).forEach(ct=>{ const id=String(ct.id); if(used.has(id)||del.has(id)) return; out.push(ct); }); // nuevos de otros (o candado)
+  return out;
+}
+// Lee la nube y mezcla. Devuelve null si no se pudo leer (sin señal o solo caché).
+async function _tripsReadMerge(local,base){
+  const csnap=await db.collection('data').doc('trips').get({source:'server'});
+  const cloud=(csnap.exists&&csnap.data().trips)||[];
+  const delOK=(typeof _tripDelOK!=='undefined')?_tripDelOK:new Set();
+  const merged=_mergeTripLists(local,cloud,base,delOK).map(t=>(t&&typeof injectTripImages==='function'&&!t._arch)?injectTripImages(t,_imagesCache||{}):t);
+  return {cloud,merged,exists:csnap.exists};
+}
+// Al llegar una copia nueva de la nube: si había cambios sin subir, se mezclan y se vuelven a guardar
+function _tripsOnCloud(incoming){
+  if(_tripsUnsynced){
+    const u=_tripsUnsynced; _tripsUnsynced=null;
+    const delOK=(typeof _tripDelOK!=='undefined')?_tripDelOK:new Set();
+    const merged=_mergeTripLists(u.local,incoming,u.base,delOK);
+    _tbSet(incoming);
+    setTimeout(()=>{ storeTrips(merged.map(t=>(t&&!t._arch&&typeof injectTripImages==='function')?injectTripImages(t,_imagesCache||{}):t)); },300);
+    return merged;
+  }
+  _tbSet(incoming);
+  return null;
+}
+try{ const _boot=JSON.parse(localStorage.getItem(TRIPS_KEY)||'null'); if(Array.isArray(_boot)) _tbSet(_boot); }catch(e){}
+window.addEventListener('online',()=>{ if(_tripsUnsynced&&fbReady){ const u=_tripsUnsynced; _tripsUnsynced=null; _cachedTrips=u.local; _tripsBase=u.base; storeTrips(u.local); } });
+
+function storeTrips(trips){
   const _promoted=promoteScheduled(trips);
   if(_promoted.length && typeof fireKeyMoment==='function') setTimeout(()=>{ _promoted.forEach(t=>{ try{ fireKeyMoment(t,'start',{scheduled:true}); }catch(e){} }); },500);
   _cachedTrips = trips;
   try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(trips)); }
   catch(e){ console.warn('localStorage lleno, se guarda solo en la nube', e); try{ localStorage.removeItem(TRIPS_KEY); }catch(_){} }
+  const base=_tripsBase;   // la copia de la nube de la que salió esta lista
+  const p=_storeChain.then(()=>_storeTripsCloud(trips,base));
+  _storeChain=p.catch(()=>{});
+  return p;
+}
+async function _storeTripsCloud(trips,base){
   let _logBaseline=null;
   if(fbReady){
-    // ── Candado: si la nube tiene viajes que esta lista no trae (por ejemplo un celular con la lista vacía
-    //    o desactualizada), se conservan en lugar de borrarlos ──
+    // ── Mezcla con la nube: solo se suben los cambios de este equipo; lo que otros guardaron se conserva.
+    //    También funciona como candado: viajes de la nube que esta lista no trae se conservan. ──
     try{
-      const csnap = await db.collection('data').doc('trips').get();
-      const cloud = (csnap.exists && csnap.data().trips) || [];
-      if(csnap.exists){ const cids=new Set(cloud.map(t=>String(t.id))); _logBaseline = cloud.concat(_archiveTrips.filter(t=>!cids.has(String(t.id)))); }
-      const have = new Set(trips.map(t=>String(t.id)));
-      const lost = cloud.filter(t=>!have.has(String(t.id)) && !_tripDelOK.has(String(t.id)));
-      if(lost.length){
-        console.warn('Candado de viajes: se conservan '+lost.length+' viajes que esta lista no traía');
-        trips = trips.concat(lost.map(t=>injectTripImages(t, _imagesCache||{})));
-        _cachedTrips = trips;
-        try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(trips)); }catch(_){}
-      }
-    }catch(e){ console.warn('No se pudo verificar la nube antes de guardar', e); }
+      const r=await _tripsReadMerge(trips,base);
+      if(r.exists){ const cids=new Set(r.cloud.map(t=>String(t.id))); _logBaseline = r.cloud.concat(_archiveTrips.filter(t=>!cids.has(String(t.id)))); }
+      trips=r.merged;
+      _cachedTrips=trips; try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(trips)); }catch(_){}
+    }catch(e){
+      console.warn('No se pudo leer la nube antes de guardar; se guarda en este equipo y se sube al volver la señal', e);
+      _tripsUnsynced={local:trips, base:(_tripsUnsynced&&_tripsUnsynced.base)||base};
+      showSyncBanner('Sin conexión: guardado en este equipo, se sube solo cuando vuelva la señal', 'err');
+      return;
+    }
   }
   try{ logTripsDiff(_logBaseline, trips); }catch(e){ console.warn('registro', e); }
   if(fbReady){
@@ -4994,10 +5106,12 @@ async function storeTrips(trips){
       try{ const kb=new Blob([JSON.stringify(tripsPayload)]).size/1024; window._tripsDocKB=Math.round(kb);
         if(kb>850 && !window._tripsSizeWarned){ window._tripsSizeWarned=true; showSyncBanner('Aviso: los viajes ya ocupan '+Math.round(kb)+' KB de 1,024 KB en la nube','err'); } }catch(_){}
       await db.collection('data').doc('trips').set(tripsPayload);
+      try{ _tbSet(tripsPayload.trips); }catch(_){}
 
-      // Guardar imágenes en documento separado (si hay)
+      // Guardar imágenes en documento separado (si hay). Se juntan con las que ya están en memoria
+      // para no borrar fotos de viajes que se tomaron tal cual de la nube.
       if(Object.keys(images).length > 0){
-        const imagesPayload = sanitizeForFirestore({ images, updatedAt: new Date().toISOString() });
+        const imagesPayload = sanitizeForFirestore({ images: Object.assign({}, _imagesCache||{}, images), updatedAt: new Date().toISOString() });
         await db.collection('data').doc('images').set(imagesPayload);
       }
 
@@ -5069,7 +5183,8 @@ function startRealtimeSync(){
     if(data && data.trips){
       // Reinyectar imágenes del cache antes de actualizar
       _lastRecentCloud = data.trips;
-      _cachedTrips = withArchive(data.trips.map(t => injectTripImages(t, _imagesCache)));
+      const _mergedPend = _tripsOnCloud(data.trips);
+      _cachedTrips = _mergedPend ? _mergedPend.map(t=>t._arch?t:injectTripImages(t, _imagesCache)) : withArchive(data.trips.map(t => injectTripImages(t, _imagesCache)));
       try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(_cachedTrips)); }catch(e){}
       try{ logSetBase(_cachedTrips); }catch(e){}
       setTimeout(autoBackupTrips, 4000);
@@ -8986,6 +9101,12 @@ async function addTrip(){
 
 // ADMIN EDIT PROFIT MODAL
 let _editExtras = [];
+// Valores del formulario al abrir "Editar": si el admin no tocó un campo, al guardar se usa el valor actual del viaje
+// (así no se borra un diésel, RC o pago que otra tarea o el driver guardó mientras el formulario estaba abierto).
+let _editOpenSnap = {};
+function _edUnch(i){const el=document.getElementById(i);return !!el&&(i in _editOpenSnap)&&el.value===_editOpenSnap[i];}
+// Número del formulario: vacío = se queda el valor anterior; 0 sí se guarda como 0.
+function _edNum(i,old){const el=document.getElementById(i);const v=el?String(el.value).trim():'';if(v==='')return old;const n=parseFloat(v);return isNaN(n)?old:n;}
 
 const EXTRA_TIPOS = ['Reparaciones','Peajes','Multas','Comida','Hotel','Otro'];
 
@@ -9022,7 +9143,7 @@ function renderEditExtras(){
 }
 
 function openEditModal(tripId){
-  const t=loadTrips().find(x=>x.id===tripId); if(!t)return;
+  const t=loadTrips().find(x=>String(x.id)===String(tripId)); if(!t)return;
   document.getElementById('edit-trip-id').value=tripId;
   document.getElementById('edit-modal-sub').textContent=`${t.city1||t.z1||'—'} → ${t.city2||t.z2||'—'} · ${fmtDate(t.date)}`;
 
@@ -9072,16 +9193,18 @@ function openEditModal(tripId){
   _editExtras=(t.extras||[]).map(e=>({...e}));
   renderEditExtras();
 
+  _editOpenSnap={};
+  ['edit-diesel','edit-gallons','edit-pay-pct','edit-pay-status','edit-pay-notes','edit-rc'].forEach(i=>{const el=document.getElementById(i); if(el) _editOpenSnap[i]=el.value;});
   document.getElementById('edit-modal').classList.add('open');
   previewEdit();
 }
 
 function previewEdit(){
-  const id=parseInt(document.getElementById('edit-trip-id').value);
-  const t=loadTrips().find(x=>x.id===id); if(!t)return;
+  const id=document.getElementById('edit-trip-id').value;
+  const t=loadTrips().find(x=>String(x.id)===String(id)); if(!t)return;
   const lineHaulE=parseFloat(document.getElementById('edit-load').value)||0;
-  const diesel=parseFloat(document.getElementById('edit-diesel').value)||t.totalCost||0;
-  const payPct=parseFloat(document.getElementById('edit-pay-pct').value)||t.payPct||0;
+  const diesel=_edUnch('edit-diesel')?(t.totalCost||0):_edNum('edit-diesel',t.totalCost||0);
+  const payPct=_edUnch('edit-pay-pct')?(t.payPct||0):_edNum('edit-pay-pct',t.payPct||0);
   const accE=readAcc('ed-acc',payPct), accTE=accTotals(accE); accSum('ed-acc',payPct);
   const loadVal=parseFloat((lineHaulE+accTE.total).toFixed(2));
   const extrasTotal=_editExtras.reduce((a,e)=>a+(parseFloat(e.monto)||0),0);
@@ -9114,8 +9237,8 @@ function previewEdit(){
 }
 
 async function saveEditModal(){
-  const id=parseInt(document.getElementById('edit-trip-id').value);
-  const trips=loadTrips(); const idx=trips.findIndex(x=>x.id===id); if(idx<0)return;
+  const id=document.getElementById('edit-trip-id').value;
+  const trips=loadTrips(); const idx=trips.findIndex(x=>String(x.id)===String(id)); if(idx<0){ alert('No encontré este viaje para guardarlo. Recarga la página e intenta otra vez.'); return; }
   const t=trips[idx];
 
   // Driver
@@ -9131,20 +9254,20 @@ async function saveEditModal(){
   const newState1=(document.getElementById('edit-state1').value||t.state1||'').toUpperCase();
   const newCity2=document.getElementById('edit-city2').value||t.city2||'';
   const newState2=(document.getElementById('edit-state2').value||t.state2||'').toUpperCase();
-  const newMiStart=parseFloat(document.getElementById('edit-mi-start').value)||t.miStart||0;
-  const newMiEnd=parseFloat(document.getElementById('edit-mi-end').value)||t.miEnd||0;
+  const newMiStart=_edNum('edit-mi-start',t.miStart||0);
+  const newMiEnd=_edNum('edit-mi-end',t.miEnd||0);
   // Sin odómetro: millas del viaje = GPS/ruta o ruta ZIP a ZIP
   const newMiles=routeMilesOf(t)||null;
-  const newMpg=parseFloat(document.getElementById('edit-mpg').value)||t.mpg||8;
-  const newGallons=parseFloat(document.getElementById('edit-gallons').value)||t.totalGal||0;
-  const newDiesel=parseFloat(document.getElementById('edit-diesel').value)||t.totalCost||0;
-  const newPayPct=parseFloat(document.getElementById('edit-pay-pct').value)||t.payPct||0;
-  const newPayStatus=document.getElementById('edit-pay-status').value||t.payStatus||'unpaid';
-  const newPayNotes=document.getElementById('edit-pay-notes').value||t.payNotes||'';
+  const newMpg=_edNum('edit-mpg',t.mpg||8);
+  const newGallons=_edUnch('edit-gallons')?(t.totalGal||0):_edNum('edit-gallons',t.totalGal||0);
+  const newDiesel=_edUnch('edit-diesel')?(t.totalCost||0):_edNum('edit-diesel',t.totalCost||0);
+  const newPayPct=_edUnch('edit-pay-pct')?(t.payPct||0):_edNum('edit-pay-pct',t.payPct||0);
+  const newPayStatus=_edUnch('edit-pay-status')?(t.payStatus||'unpaid'):(document.getElementById('edit-pay-status').value||t.payStatus||'unpaid');
+  const newPayNotes=_edUnch('edit-pay-notes')?(t.payNotes||''):document.getElementById('edit-pay-notes').value;
   const newBroker=document.getElementById('edit-broker').value.trim()||t.broker||'LA TI SERVICES LLC';
   const brokerFeeRaw=document.getElementById('edit-broker-fee').value;
   const newBrokerFeePct=brokerFeeRaw!==''?parseFloat(brokerFeeRaw):((t.brokerFeePct!=null&&!isNaN(t.brokerFeePct))?t.brokerFeePct:13);
-  const newRc=document.getElementById('edit-rc').value.trim();
+  const newRc=_edUnch('edit-rc')?(t.rc||''):document.getElementById('edit-rc').value.trim();
   const newBrokerName=bfCanon(document.getElementById('edit-brokername').value.trim());
   const factoringFeeRaw=document.getElementById('edit-factoring').value;
   const newFactoringFeePct=factoringFeeRaw!==''?parseFloat(factoringFeeRaw):((t.factoringFeePct!=null&&!isNaN(t.factoringFeePct))?t.factoringFeePct:0);
@@ -10572,7 +10695,7 @@ function exportDispatcherPayCSV(){
 // FILTER (historial)
 function isoLocal(d){d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function addDays(d,n){const dt=new Date(d);dt.setDate(dt.getDate()+n);return dt.toISOString().slice(0,10);}
+function addDays(d,n){const dt=(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))?new Date(d+'T12:00:00'):new Date(d);dt.setDate(dt.getDate()+n);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
 function quickFilter(type,el){
   document.querySelectorAll('.qf-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
   const today=todayStr();const now=new Date();let from,to;
@@ -11211,7 +11334,7 @@ async function deleteDieselFromTrip(tripId, fuelIdx){
   renderLog();
 }
 
-function delTrip(id){if(!confirm('¿Eliminar este viaje?'))return;_tripDelOK.add(String(id));storeTrips(loadTrips().filter(t=>t.id!==id));renderLog();}
+function delTrip(id){if(!confirm('¿Eliminar este viaje?'))return;_tripDelOK.add(String(id));storeTrips(loadTrips().filter(t=>String(t.id)!==String(id)));renderLog();}
 async function clearAll(){
   const ans=prompt('Esto borra TODOS los viajes de la nube y de todos los celulares.\nAntes se guarda un respaldo automático.\n\nPara confirmar escribe: BORRAR');
   if((ans||'').trim().toUpperCase()!=='BORRAR'){ alert('No se borró nada.'); return; }
@@ -16814,6 +16937,14 @@ function saveGasto(){
     { const od=parseFloat((document.getElementById('gasto-odo')||{}).value)||0; if(od>0) newLoad.odoTyped=Math.round(od); }
   }
 
+  // Recibo duplicado: misma fecha, mismo tipo, mismos galones y total en cualquier viaje de este driver
+  if(newLoad.tipo!=='otro'){
+    const _who=t.driverUser||username;
+    const _dup=trips.filter(function(x){return x&&(x.id===t.id||(_who&&x.driverUser===_who));}).some(function(x){
+      return (x.fuelLoads||[]).some(function(l){ return (l.tipo||'diesel')===newLoad.tipo && l.date===newLoad.date && Math.abs((parseFloat(l.gal)||0)-newLoad.gal)<0.01 && Math.abs((parseFloat(l.cost)||0)-newLoad.cost)<0.02; });
+    });
+    if(_dup && !confirm('⚠️ Ya hay una carga de '+(newLoad.tipo==='def'?'DEF':'diésel')+' del '+newLoad.date+' con '+newLoad.gal+' gal y $'+newLoad.cost.toFixed(2)+'. Parece duplicado.\n\n¿Guardarla de todos modos?')) return;
+  }
   const extraFiles = gastoTipoActual==='diesel' ? Object.assign({}, gastoExtraFiles) : {};
   Object.keys(extraFiles).forEach(function(k){ newLoad[k+'Status']='uploading'; });
   const updatedLoads = (t.fuelLoads||[]).concat([newLoad]);
@@ -19692,6 +19823,7 @@ window.addEventListener('load', function(){
       db.collection('data').doc('trips').get().then(snap=>{
         if(snap.exists&&snap.data().trips){
           _lastRecentCloud=snap.data().trips;
+          _tbSet(snap.data().trips);
           _cachedTrips=withArchive(snap.data().trips);
           localStorage.setItem(TRIPS_KEY,JSON.stringify(_cachedTrips));
         }
@@ -20258,7 +20390,7 @@ function ctRenderMore(tab,p,body){
     if(admin) h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;">
       <select id="ct-cap-socio" style="${inp}">${S.map(s=>`<option>${ctE(s.name)}</option>`).join('')}</select>
       <select id="ct-cap-type" style="${inp}"><option value="retiro">Retiro (sacó dinero)</option><option value="aporte">Aporte (metió dinero)</option></select>
-      <input id="ct-cap-date" type="date" value="${new Date().toISOString().slice(0,10)}" style="${inp}"><input id="ct-cap-amt" type="number" step="0.01" min="0" placeholder="Monto $" style="${inp}width:110px;">
+      <input id="ct-cap-date" type="date" value="${todayStr()}" style="${inp}"><input id="ct-cap-amt" type="number" step="0.01" min="0" placeholder="Monto $" style="${inp}width:110px;">
       <input id="ct-cap-note" placeholder="Nota (ej. transferencia Zelle)" style="${inp}flex:1;min-width:160px;"><button class="btn-sm" onclick="ctCapAdd()">+ Agregar</button></div>`;
     h+=`<div style="font-weight:800;font-size:13px;margin:14px 0 6px;">Movimientos de ${p.y}</div>`+(L.length?`<table style="width:100%;border-collapse:collapse;font-size:12.5px;">`+L.map(x=>`<tr><td style="${td}white-space:nowrap;">${ctE(x.date)}</td><td style="${td}">${ctE(x.socio)}</td><td style="${td}">${x.type==='aporte'?'Aporte':'Retiro'}</td><td style="${td}">${ctE(x.note||'')}</td>${R(txNum(x.amount),'font-weight:700;color:'+(x.type==='aporte'?'var(--green)':'var(--red)')+';')}<td style="${td}">${admin?`<button class="btn-sm" onclick="ctCapDel('${ctE(x.id)}')">Borrar</button>`:''}</td></tr>`).join('')+`</table>`:'<div class="empty">Todavía no hay aportes ni retiros anotados este año.</div>');
     h+=`<div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.45;">Los retiros de los socios no son gasto de la empresa: se anotan aquí. Lo de "apartar para impuestos" es una guía para los pagos estimados de cada socio; tu contador te dice la cantidad exacta.</div>`;
@@ -20293,7 +20425,7 @@ function ctRenderMore(tab,p,body){
     {k:`est3-${N}`,d:`${N}-09-15`,t:`Pago estimado del 3.er trimestre de ${N} (y 1065 si se extendió).`}];
   const once=[{k:'bank',t:'Cuenta de banco y tarjeta solo de la empresa'},{k:'books',t:'Software de contabilidad o bookkeeper conectado al banco'},{k:'oa',t:'Operating agreement firmado por los socios'},{k:'w9',t:'W-9 de cada driver y decidir 1099 o W-2 con el contador'},{k:'truckdocs',t:'Contrato, título y préstamo de cada camión guardados en Drive'},{k:'nyhut',t:'Revisar si necesitan NY HUT (viajes a Nueva York)'},{k:'mcs150',t:'MCS-150 (DOT) actualizado en los últimos 2 años'}];
   const ck=(k,label,extra)=>{ const on=!!D.checks[k]; return `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--border);cursor:${admin?'pointer':'default'};"><input type="checkbox" ${on?'checked':''} ${admin?`onchange="ctCheck('${k}',this.checked)"`:'disabled'} style="margin-top:3px;"><span style="flex:1;font-size:13px;${on?'color:var(--text3);text-decoration:line-through;':''}">${label}${on?` <span style="font-size:11px;">(hecho ${ctE(String(D.checks[k]).slice(0,10))})</span>`:''}</span>${extra||''}</label>`; };
-  const today=new Date().toISOString().slice(0,10);
+  const today=todayStr();
   let h=`<div style="font-size:13px;color:var(--text2);margin-bottom:10px;line-height:1.5;">Fechas del año fiscal ${Y}. Ganancia de ${Y} hasta hoy: <b>${txM(P.net)}</b>. Para los estimados, cada socio debería ir apartando 25–30% de su parte: ${S.map(s=>ctE(s.name.split(' ')[0])+' '+txM(Math.max(P.net,0)*txNum(s.pct)/100*.25)+'–'+txM(Math.max(P.net,0)*txNum(s.pct)/100*.30)).join(' · ')}.</div>
     <div style="font-weight:800;font-size:13px;margin:6px 0;">Fechas límite</div>`+
     items.map(x=>{ const late=!D.checks[x.k]&&x.d<today, soon=!D.checks[x.k]&&!late&&(Date.parse(x.d)-Date.parse(today))<30*864e5; return ck(x.k,`<b>${x.d}</b> · ${x.t}`,late?'<span style="color:var(--red);font-size:11px;font-weight:700;">vencida</span>':soon?'<span style="color:#B45309;font-size:11px;font-weight:700;">pronto</span>':''); }).join('')+
@@ -20773,7 +20905,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-25j';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-29b';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

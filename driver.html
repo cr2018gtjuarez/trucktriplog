@@ -4248,8 +4248,12 @@ async function saveUsers(u){
 // Sin odómetro: millas del viaje = GPS/ruta capturada o ruta ZIP a ZIP. Se aplica a todos los viajes al leerlos,
 // así todas las pantallas (tarjetas, historial, reportes, MPG, Excel) usan el mismo número.
 function routeMilesOf(t){ if(!t) return 0; if(t.pickupAddress && t.deliveryAddress && parseFloat(t.routeMiles)>0) return Math.round(parseFloat(t.routeMiles)); return Math.round(parseFloat(t.roadMiles)||parseFloat(t.routeMiles)||0); }
+// Montos que alguna tarea o pantalla guardó como texto ("1500") se pasan a número; si no, las sumas pegan texto ($15,000).
+const TRIP_NUM_FIELDS=['loadVal','lineHaul','driver','totalCost','totalGal','fee','factoringFee','net','rcRate','extrasTotal','payPct','brokerFeePct','factoringFeePct','accTotal','accDriver'];
 function normTripMiles(list){
-  (list||[]).forEach(t=>{ if(!t) return; const m=routeMilesOf(t); if(!m) return;
+  (list||[]).forEach(t=>{ if(!t) return;
+    TRIP_NUM_FIELDS.forEach(f=>{ const v=t[f]; if(typeof v==='string'){ const n=parseFloat(v.replace(/[$,\s]/g,'')); if(v.trim()!==''&&isFinite(n)) t[f]=n; } });
+    const m=routeMilesOf(t); if(!m) return;
     if(t.miles!==m) t.miles=m;
     const g=parseFloat(t.totalGal)||0; const mpg=g>0?parseFloat((m/g).toFixed(2)):0; if(t.mpgReal!==mpg) t.mpgReal=mpg;
     const c=parseFloat(t.totalCost)||0; const cpm=c>0?parseFloat((c/m).toFixed(4)):0; if(t.cpm!=null && t.cpm!==cpm) t.cpm=cpm; });
@@ -4301,11 +4305,137 @@ function promoteScheduled(trips){
   });
   return promoted;
 }
-async function storeTrips(trips){
+// ══ MEZCLA DE VIAJES (evita que un guardado borre lo que otro guardó) ══
+// Antes cada guardado reescribía TODOS los viajes con la copia de este equipo, y se perdían los cambios
+// que otra pantalla, otro celular o una tarea automática hicieron mientras tanto. Ahora, al guardar, se
+// compara contra la última copia que este equipo bajó de la nube (_tripsBase): solo se suben los campos
+// que este equipo cambió; lo demás se toma de la nube tal como está.
+const _tripDelOK=new Set();   // viajes que este equipo borró a propósito (la mezcla no los regresa)
+let _tripsBase=null;            // Map id -> viaje (sin fotos) de la última copia sincronizada con la nube
+let _tripsUnsynced=null;        // {local, base} cuando no se pudo subir (sin señal); se mezcla al volver la señal
+let _storeChain=Promise.resolve();
+const _TRIP_IMG_KEYS=['bolImage','podImage','loadedImage','unloadedImage'];
+function _tClean(t){
+  if(!t||typeof t!=='object') return t;
+  const o={...t}; delete o._arch; _TRIP_IMG_KEYS.forEach(k=>{ if(o[k]) o[k]=null; });
+  if(Array.isArray(o.fuelLoads)) o.fuelLoads=o.fuelLoads.map(fl=>(fl&&fl.image)?{...fl,image:null}:fl);
+  return o;
+}
+function _sstr(v){
+  if(v===undefined) return 'u';
+  if(v===null||typeof v!=='object') return JSON.stringify(v);
+  if(Array.isArray(v)) return '['+v.map(_sstr).join(',')+']';
+  return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+_sstr(v[k])).join(',')+'}';
+}
+function _tbSet(list){ const m=new Map(); (list||[]).forEach(t=>{ if(t&&t.id!=null&&!t._arch) m.set(String(t.id),_tClean(t)); }); _tripsBase=m; }
+// Listas de objetos con id propio (cargas de diésel): se mezclan elemento por elemento
+function _mergeArr(b,l,c,key){
+  const B=new Map((b||[]).filter(x=>x&&x[key]!=null).map(x=>[String(x[key]),x]));
+  const L=new Map((l||[]).filter(x=>x&&x[key]!=null).map(x=>[String(x[key]),x]));
+  const out=[]; const seen=new Set();
+  (c||[]).forEach(ci=>{
+    if(!ci||ci[key]==null){ out.push(ci); return; }
+    const id=String(ci[key]); seen.add(id); const li=L.get(id), bi=B.get(id);
+    if(li) out.push(_mergeObj(bi||{},li,ci,true));
+    else if(bi && _sstr(_tClean(bi))===_sstr(_tClean(ci))) {/* este equipo lo quitó y nadie más lo cambió */}
+    else out.push(ci);
+  });
+  (l||[]).forEach(li=>{
+    if(!li||li[key]==null) return; const id=String(li[key]); if(seen.has(id)) return;
+    const bi=B.get(id);
+    if(bi && _sstr(_tClean(bi))===_sstr(_tClean(li))) return;  // otro lo quitó y aquí no se cambió
+    out.push(li);
+  });
+  return out;
+}
+function _isIdArr(a,key){ return Array.isArray(a)&&a.length>0&&a.every(x=>x&&typeof x==='object'&&x[key]!=null); }
+// Mezcla campo por campo: base = lo que este equipo bajó, l = lo que tiene ahora, c = lo que hay en la nube
+function _mergeObj(b,l,c,nested){
+  const r={...c};
+  const keys=new Set([...Object.keys(l||{}),...Object.keys(b||{})]);
+  keys.forEach(k=>{
+    if(k==='_arch') return;
+    const lv=l?l[k]:undefined, bv=b?b[k]:undefined, cv=c?c[k]:undefined;
+    const ls=_sstr(nested||k!=='fuelLoads'?lv:(lv||[]).map(_tClean)), bs=_sstr(nested||k!=='fuelLoads'?bv:(bv||[]).map(_tClean));
+    if(ls===bs) return;                                        // este equipo no tocó el campo
+    if(_sstr(cv)!==bs && (_isIdArr(lv,'loadId')||_isIdArr(cv,'loadId')||_isIdArr(bv,'loadId'))){ r[k]=_mergeArr(bv,lv,cv,'loadId'); return; }
+    if(lv===undefined) delete r[k]; else r[k]=lv;
+  });
+  return r;
+}
+function _mergeTripLists(local,cloud,base,delOK){
+  const C=new Map((cloud||[]).map(t=>[String(t.id),t]));
+  const out=[]; const used=new Set(); const del=delOK||new Set();
+  (local||[]).forEach(lt=>{
+    if(!lt||lt.id==null){ out.push(lt); return; }
+    const id=String(lt.id); const ct=C.get(id); const bt=base?base.get(id):undefined;
+    if(lt._arch){ out.push(lt); used.add(id); return; }              // viajes del archivo: se manejan aparte
+    if(ct){
+      used.add(id);
+      const ls=_sstr(_tClean(lt));
+      if(!bt){ out.push(lt); return; }                                // sin copia base: como antes
+      const bs=_sstr(bt), cs=_sstr(_tClean(ct));
+      if(ls===bs){ out.push(ct); return; }                            // aquí no cambió: lo de la nube
+      if(cs===bs||cs===ls){ out.push(lt); return; }                   // solo cambió aquí
+      out.push(_mergeObj(bt,lt,ct,false));                            // cambió en los dos lados
+    }else{
+      if(bt && _sstr(_tClean(lt))===_sstr(bt) && !del.has(id)) return; // lo borraron en otro equipo
+      out.push(lt);                                                   // viaje nuevo de este equipo
+    }
+  });
+  (cloud||[]).forEach(ct=>{ const id=String(ct.id); if(used.has(id)||del.has(id)) return; out.push(ct); }); // nuevos de otros (o candado)
+  return out;
+}
+// Lee la nube y mezcla. Devuelve null si no se pudo leer (sin señal o solo caché).
+async function _tripsReadMerge(local,base){
+  const csnap=await db.collection('data').doc('trips').get({source:'server'});
+  const cloud=(csnap.exists&&csnap.data().trips)||[];
+  const delOK=(typeof _tripDelOK!=='undefined')?_tripDelOK:new Set();
+  const merged=_mergeTripLists(local,cloud,base,delOK).map(t=>(t&&typeof injectTripImages==='function'&&!t._arch)?injectTripImages(t,_imagesCache||{}):t);
+  return {cloud,merged,exists:csnap.exists};
+}
+// Al llegar una copia nueva de la nube: si había cambios sin subir, se mezclan y se vuelven a guardar
+function _tripsOnCloud(incoming){
+  if(_tripsUnsynced){
+    const u=_tripsUnsynced; _tripsUnsynced=null;
+    const delOK=(typeof _tripDelOK!=='undefined')?_tripDelOK:new Set();
+    const merged=_mergeTripLists(u.local,incoming,u.base,delOK);
+    _tbSet(incoming);
+    setTimeout(()=>{ storeTrips(merged.map(t=>(t&&!t._arch&&typeof injectTripImages==='function')?injectTripImages(t,_imagesCache||{}):t)); },300);
+    return merged;
+  }
+  _tbSet(incoming);
+  return null;
+}
+try{ const _boot=JSON.parse(localStorage.getItem(TRIPS_KEY)||'null'); if(Array.isArray(_boot)) _tbSet(_boot); }catch(e){}
+window.addEventListener('online',()=>{ if(_tripsUnsynced&&fbReady){ const u=_tripsUnsynced; _tripsUnsynced=null; _cachedTrips=u.local; _tripsBase=u.base; storeTrips(u.local); } });
+
+function storeTrips(trips){
   const _promoted=promoteScheduled(trips);
   if(_promoted.length && typeof fireKeyMoment==='function') setTimeout(()=>{ _promoted.forEach(t=>{ try{ fireKeyMoment(t,'start',{scheduled:true}); }catch(e){} }); },500);
   _cachedTrips = trips;
-  localStorage.setItem(TRIPS_KEY, JSON.stringify(trips));
+  try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(trips)); }
+  catch(e){ console.warn('localStorage lleno, se guarda solo en la nube', e); try{ localStorage.removeItem(TRIPS_KEY); }catch(_){} }
+  const base=_tripsBase;   // la copia de la nube de la que salió esta lista
+  const p=_storeChain.then(()=>_storeTripsCloud(trips,base));
+  _storeChain=p.catch(()=>{});
+  return p;
+}
+async function _storeTripsCloud(trips,base){
+  if(fbReady){
+    // ── Mezcla con la nube antes de guardar: el celular solo sube lo que el driver cambió.
+    //    Así una copia vieja del teléfono ya no borra los viajes, rates o PODs que el admin guardó. ──
+    try{
+      const r=await _tripsReadMerge(trips,base);
+      trips=r.merged; _cachedTrips=trips;
+      try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(trips)); }catch(_){}
+    }catch(e){
+      console.warn('No se pudo leer la nube antes de guardar; se guarda en el teléfono y se sube al volver la señal', e);
+      _tripsUnsynced={local:trips, base:(_tripsUnsynced&&_tripsUnsynced.base)||base};
+      showSyncBanner('Sin señal: guardado en el teléfono, se sube solo cuando vuelva la señal', 'err');
+      return;
+    }
+  }
   if(fbReady){
     try{
       // ── Separar imágenes antes de guardar en Firestore ──
@@ -4329,10 +4459,12 @@ async function storeTrips(trips){
       // Limpiar undefined antes de enviar a Firestore
       const tripsPayload = sanitizeForFirestore({ trips: tripsClean, updatedAt: new Date().toISOString() });
       await db.collection('data').doc('trips').set(tripsPayload);
+      try{ _tbSet(tripsPayload.trips); }catch(_){}
 
-      // Guardar imágenes en documento separado (si hay)
+      // Guardar imágenes en documento separado (si hay). Se juntan con las que ya están en memoria
+      // para no borrar fotos de viajes que se tomaron tal cual de la nube.
       if(Object.keys(images).length > 0){
-        const imagesPayload = sanitizeForFirestore({ images, updatedAt: new Date().toISOString() });
+        const imagesPayload = sanitizeForFirestore({ images: Object.assign({}, _imagesCache||{}, images), updatedAt: new Date().toISOString() });
         await db.collection('data').doc('images').set(imagesPayload);
       }
 
@@ -4398,7 +4530,8 @@ function startRealtimeSync(){
     const data = snap.data();
     if(data && data.trips){
       // Reinyectar imágenes del cache antes de actualizar
-      _cachedTrips = data.trips.map(t => injectTripImages(t, _imagesCache));
+      const _mergedPend = _tripsOnCloud(data.trips);
+      _cachedTrips = (_mergedPend||data.trips).map(t => injectTripImages(t, _imagesCache));
       localStorage.setItem(TRIPS_KEY, JSON.stringify(_cachedTrips));
       // Usar _currentSidebarId en lugar de .tab.active (bug fix)
       const id = _currentSidebarId;
@@ -6318,13 +6451,15 @@ function exportDispatcherPayCSV(){
 
 
 // FILTER (historial)
-function todayStr(){return new Date().toISOString().slice(0,10);}
-function addDays(d,n){const dt=new Date(d);dt.setDate(dt.getDate()+n);return dt.toISOString().slice(0,10);}
+// Fecha local (hora del teléfono, Texas), no UTC: después de las 6 PM toISOString() ya daba el día siguiente.
+function _ymdLocal(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayStr(){return _ymdLocal(new Date());}
+function addDays(d,n){const dt=(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))?new Date(d+'T12:00:00'):new Date(d);dt.setDate(dt.getDate()+n);return _ymdLocal(dt);}
 function quickFilter(type,el){
   document.querySelectorAll('.qf-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
   const today=todayStr();const now=new Date();let from,to;
   if(type==='today'){from=today;to=today;}
-  else if(type==='week'){const day=now.getDay();const mon=new Date(now);mon.setDate(now.getDate()-(day===0?6:day-1));from=mon.toISOString().slice(0,10);to=today;}
+  else if(type==='week'){const day=now.getDay();const mon=new Date(now);mon.setDate(now.getDate()-(day===0?6:day-1));from=_ymdLocal(mon);to=today;}
   else if(type==='month'){from=today.slice(0,7)+'-01';to=today;}
   else if(type==='last30'){from=addDays(today,-30);to=today;}
   else if(type==='year'){from=today.slice(0,4)+'-01-01';to=today;}
@@ -6830,7 +6965,7 @@ async function deleteDieselFromTrip(tripId, fuelIdx){
   renderLog();
 }
 
-function delTrip(id){if(!confirm('¿Eliminar este viaje?'))return;storeTrips(loadTrips().filter(t=>t.id!==id));renderLog();}
+function delTrip(id){if(!confirm('¿Eliminar este viaje?'))return;_tripDelOK.add(String(id));storeTrips(loadTrips().filter(t=>String(t.id)!==String(id)));renderLog();}
 function clearAll(){
   if(!confirm('¿Borrar TODOS los registros?'))return;
   _cachedTrips=[];
@@ -7420,11 +7555,11 @@ function renderHome(){ try{ renderHomeMenu(); }catch(e){ console.warn('home menu
     let periodTrips, prevPeriodTrips;
     if(periodDays>0){
       const fromD = new Date(todayD); fromD.setDate(fromD.getDate()-periodDays+1);
-      const fromStr = fromD.toISOString().slice(0,10);
+      const fromStr = _ymdLocal(fromD);
       const prevFromD = new Date(fromD); prevFromD.setDate(prevFromD.getDate()-periodDays);
       const prevToD = new Date(fromD); prevToD.setDate(prevToD.getDate()-1);
-      const prevFromStr = prevFromD.toISOString().slice(0,10);
-      const prevToStr = prevToD.toISOString().slice(0,10);
+      const prevFromStr = _ymdLocal(prevFromD);
+      const prevToStr = _ymdLocal(prevToD);
       periodTrips = trips.filter(t=>t.date && t.date>=fromStr);
       prevPeriodTrips = trips.filter(t=>t.date && t.date>=prevFromStr && t.date<=prevToStr);
     } else {
@@ -7494,7 +7629,7 @@ function renderHome(){ try{ renderHomeMenu(); }catch(e){ console.warn('home menu
         const allExtras=loadExtras();
         if(periodDays>0){
           const fromD2=new Date(todayD); fromD2.setDate(fromD2.getDate()-periodDays+1);
-          const fromStr2=fromD2.toISOString().slice(0,10);
+          const fromStr2=_ymdLocal(fromD2);
           extrasSum=allExtras.filter(e=>e.date&&e.date>=fromStr2).reduce((a,e)=>a+(e.amount||0),0);
         } else {
           extrasSum=allExtras.reduce((a,e)=>a+(e.amount||0),0);
@@ -7954,15 +8089,15 @@ function renderUbiBalance(){
   let from, to, label;
   if(_ubiBalPeriod==='week'){
     const d = new Date(now); d.setDate(d.getDate()-6);
-    from = d.toISOString().slice(0,10); to = now.toISOString().slice(0,10);
+    from = _ymdLocal(d); to = _ymdLocal(now);
     label = 'Últimos 7 días';
   } else if(_ubiBalPeriod==='month'){
     from = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
-    to = now.toISOString().slice(0,10);
+    to = _ymdLocal(now);
     label = 'Este mes';
   } else {
     from = `${now.getFullYear()}-01-01`;
-    to = now.toISOString().slice(0,10);
+    to = _ymdLocal(now);
     label = 'Este año';
   }
 
@@ -8574,7 +8709,7 @@ function dashMondayOf(dateStr){
   return d;
 }
 function dashAddDays(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r;}
-function dashISO(d){return d.toISOString().slice(0,10);}
+function dashISO(d){return _ymdLocal(d);}
 
 function dashSetMode(mode,el){
   dashMode=mode;
@@ -10155,7 +10290,7 @@ function renderSemana(){
     const diff=d.getDate()-day+(day===0?-6:1);
     const mon=new Date(d); mon.setDate(diff);
     const sun=new Date(mon); sun.setDate(mon.getDate()+6);
-    const key=mon.toISOString().slice(0,10);
+    const key=_ymdLocal(mon);
     if(!weekMap[key]) weekMap[key]={start:new Date(mon),end:new Date(sun),trips:[]};
     weekMap[key].trips.push(t);
   });
@@ -10217,7 +10352,7 @@ function guardarSemana(){
     const diff=d.getDate()-day+(day===0?-6:1);
     const mon=new Date(d); mon.setDate(diff);
     const sun=new Date(mon); sun.setDate(mon.getDate()+6);
-    const key=mon.toISOString().slice(0,10);
+    const key=_ymdLocal(mon);
     if(!weekMap[key]) weekMap[key]={start:new Date(mon),end:new Date(sun),trips:[]};
     weekMap[key].trips.push(t);
   });
@@ -12186,6 +12321,14 @@ function saveGasto(){
     { const od=parseFloat((document.getElementById('gasto-odo')||{}).value)||0; if(od>0) newLoad.odoTyped=Math.round(od); }
   }
 
+  // Recibo duplicado: misma fecha, mismo tipo, mismos galones y total en cualquier viaje de este driver
+  if(newLoad.tipo!=='otro'){
+    const _who=t.driverUser||username;
+    const _dup=trips.filter(function(x){return x&&(x.id===t.id||(_who&&x.driverUser===_who));}).some(function(x){
+      return (x.fuelLoads||[]).some(function(l){ return (l.tipo||'diesel')===newLoad.tipo && l.date===newLoad.date && Math.abs((parseFloat(l.gal)||0)-newLoad.gal)<0.01 && Math.abs((parseFloat(l.cost)||0)-newLoad.cost)<0.02; });
+    });
+    if(_dup && !confirm('⚠️ Ya hay una carga de '+(newLoad.tipo==='def'?'DEF':'diésel')+' del '+newLoad.date+' con '+newLoad.gal+' gal y $'+newLoad.cost.toFixed(2)+'. Parece duplicado.\n\n¿Guardarla de todos modos?')) return;
+  }
   const extraFiles = gastoTipoActual==='diesel' ? Object.assign({}, gastoExtraFiles) : {};
   Object.keys(extraFiles).forEach(function(k){ newLoad[k+'Status']='uploading'; });
   if(gastoTipoActual==='diesel' && currentUser && currentUser.role!=='admin') FUEL_EXTRA.forEach(function(x){ if(!extraFiles[x.k]) newLoad[x.k+'Status']='missing'; });
@@ -13011,7 +13154,7 @@ async function rtRefine(force){
 // ===== DIÉSEL CON FOTOS PENDIENTES (dashboard / bomba): el chofer guarda solo con el ticket y luego completa =====
 function fpList(){
   if(!currentUser||currentUser.role==='admin') return [];
-  const lim=new Date(Date.now()-30*86400000).toISOString().slice(0,10); const out=[];
+  const lim=_ymdLocal(new Date(Date.now()-30*86400000)); const out=[];
   (loadTrips()||[]).filter(t=>(t.driverUser===currentUser.username||(!t.driverUser&&t.driverName===currentUser.name))&&(t.tripStatus==='active'||String(t.date||'')>=lim)).forEach(t=>{
     (t.fuelLoads||[]).forEach(l=>{ if((l.tipo||'diesel')!=='diesel') return; const miss=FUEL_EXTRA.filter(x=>l[x.k+'Status']==='missing'); if(miss.length) out.push({t,l,miss}); }); });
   return out;
@@ -13346,7 +13489,7 @@ function exportarDatos(){
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'trucktriplog_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  a.download = 'trucktriplog_backup_' + _ymdLocal(new Date()) + '.json';
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -14571,15 +14714,15 @@ function renderReporte(){
 function repQuick(period){
   const now = new Date();
   let from, to;
-  to = now.toISOString().slice(0,10);
+  to = _ymdLocal(now);
   if(period==='week'){
     const d=new Date(now); d.setDate(d.getDate()-d.getDay());
-    from=d.toISOString().slice(0,10);
+    from=_ymdLocal(d);
   } else if(period==='month'){
     from=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
   } else if(period==='last30'){
     const d=new Date(now); d.setDate(d.getDate()-30);
-    from=d.toISOString().slice(0,10);
+    from=_ymdLocal(d);
   }
   document.getElementById('rep-from').value=from;
   document.getElementById('rep-to').value=to;
@@ -14613,7 +14756,7 @@ function generarPDF(){
   const initials    = driverFullName.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
   const periodoEN   = fromF||toF ? `${fromF?fmtDate(fromF):'—'} to ${toF?fmtDate(toF):'—'}` : 'All records';
   const periodoES   = fromF||toF ? `${fromF?fmtDate(fromF):'—'} al ${toF?fmtDate(toF):'—'}` : 'Todos los registros';
-  const today       = fmtDate(new Date().toISOString().slice(0,10));
+  const today       = fmtDate(_ymdLocal(new Date()));
   const todayFull   = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
 
   // ── Rows para página 2 (reporte de viajes) ──
@@ -14960,7 +15103,7 @@ function generarDispatcherPDF(){
   const initials     = dispatcherName.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
   const periodoEN   = fromF||toF ? `${fromF?fmtDate(fromF):'—'} to ${toF?fmtDate(toF):'—'}` : 'All records';
   const periodoES   = fromF||toF ? `${fromF?fmtDate(fromF):'—'} al ${toF?fmtDate(toF):'—'}` : 'Todos los registros';
-  const today       = fmtDate(new Date().toISOString().slice(0,10));
+  const today       = fmtDate(_ymdLocal(new Date()));
   const todayFull   = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
 
   // ── Rows para página 2 (reporte de viajes) ──
@@ -16549,6 +16692,7 @@ window.addEventListener('load', function(){
       // Cargar trips y luego reinyectar imágenes del documento separado
       db.collection('data').doc('trips').get().then(snap=>{
         if(snap.exists&&snap.data().trips){
+          _tbSet(snap.data().trips);
           _cachedTrips=snap.data().trips;
           localStorage.setItem(TRIPS_KEY,JSON.stringify(_cachedTrips));
         }
@@ -16627,7 +16771,7 @@ window.addEventListener('load', function(){
 <script src="visor.js?v=2" defer></script>
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-25j';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-29b';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

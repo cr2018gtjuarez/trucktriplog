@@ -4305,11 +4305,137 @@ function promoteScheduled(trips){
   });
   return promoted;
 }
-async function storeTrips(trips){
+// ══ MEZCLA DE VIAJES (evita que un guardado borre lo que otro guardó) ══
+// Antes cada guardado reescribía TODOS los viajes con la copia de este equipo, y se perdían los cambios
+// que otra pantalla, otro celular o una tarea automática hicieron mientras tanto. Ahora, al guardar, se
+// compara contra la última copia que este equipo bajó de la nube (_tripsBase): solo se suben los campos
+// que este equipo cambió; lo demás se toma de la nube tal como está.
+const _tripDelOK=new Set();   // viajes que este equipo borró a propósito (la mezcla no los regresa)
+let _tripsBase=null;            // Map id -> viaje (sin fotos) de la última copia sincronizada con la nube
+let _tripsUnsynced=null;        // {local, base} cuando no se pudo subir (sin señal); se mezcla al volver la señal
+let _storeChain=Promise.resolve();
+const _TRIP_IMG_KEYS=['bolImage','podImage','loadedImage','unloadedImage'];
+function _tClean(t){
+  if(!t||typeof t!=='object') return t;
+  const o={...t}; delete o._arch; _TRIP_IMG_KEYS.forEach(k=>{ if(o[k]) o[k]=null; });
+  if(Array.isArray(o.fuelLoads)) o.fuelLoads=o.fuelLoads.map(fl=>(fl&&fl.image)?{...fl,image:null}:fl);
+  return o;
+}
+function _sstr(v){
+  if(v===undefined) return 'u';
+  if(v===null||typeof v!=='object') return JSON.stringify(v);
+  if(Array.isArray(v)) return '['+v.map(_sstr).join(',')+']';
+  return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+_sstr(v[k])).join(',')+'}';
+}
+function _tbSet(list){ const m=new Map(); (list||[]).forEach(t=>{ if(t&&t.id!=null&&!t._arch) m.set(String(t.id),_tClean(t)); }); _tripsBase=m; }
+// Listas de objetos con id propio (cargas de diésel): se mezclan elemento por elemento
+function _mergeArr(b,l,c,key){
+  const B=new Map((b||[]).filter(x=>x&&x[key]!=null).map(x=>[String(x[key]),x]));
+  const L=new Map((l||[]).filter(x=>x&&x[key]!=null).map(x=>[String(x[key]),x]));
+  const out=[]; const seen=new Set();
+  (c||[]).forEach(ci=>{
+    if(!ci||ci[key]==null){ out.push(ci); return; }
+    const id=String(ci[key]); seen.add(id); const li=L.get(id), bi=B.get(id);
+    if(li) out.push(_mergeObj(bi||{},li,ci,true));
+    else if(bi && _sstr(_tClean(bi))===_sstr(_tClean(ci))) {/* este equipo lo quitó y nadie más lo cambió */}
+    else out.push(ci);
+  });
+  (l||[]).forEach(li=>{
+    if(!li||li[key]==null) return; const id=String(li[key]); if(seen.has(id)) return;
+    const bi=B.get(id);
+    if(bi && _sstr(_tClean(bi))===_sstr(_tClean(li))) return;  // otro lo quitó y aquí no se cambió
+    out.push(li);
+  });
+  return out;
+}
+function _isIdArr(a,key){ return Array.isArray(a)&&a.length>0&&a.every(x=>x&&typeof x==='object'&&x[key]!=null); }
+// Mezcla campo por campo: base = lo que este equipo bajó, l = lo que tiene ahora, c = lo que hay en la nube
+function _mergeObj(b,l,c,nested){
+  const r={...c};
+  const keys=new Set([...Object.keys(l||{}),...Object.keys(b||{})]);
+  keys.forEach(k=>{
+    if(k==='_arch') return;
+    const lv=l?l[k]:undefined, bv=b?b[k]:undefined, cv=c?c[k]:undefined;
+    const ls=_sstr(nested||k!=='fuelLoads'?lv:(lv||[]).map(_tClean)), bs=_sstr(nested||k!=='fuelLoads'?bv:(bv||[]).map(_tClean));
+    if(ls===bs) return;                                        // este equipo no tocó el campo
+    if(_sstr(cv)!==bs && (_isIdArr(lv,'loadId')||_isIdArr(cv,'loadId')||_isIdArr(bv,'loadId'))){ r[k]=_mergeArr(bv,lv,cv,'loadId'); return; }
+    if(lv===undefined) delete r[k]; else r[k]=lv;
+  });
+  return r;
+}
+function _mergeTripLists(local,cloud,base,delOK){
+  const C=new Map((cloud||[]).map(t=>[String(t.id),t]));
+  const out=[]; const used=new Set(); const del=delOK||new Set();
+  (local||[]).forEach(lt=>{
+    if(!lt||lt.id==null){ out.push(lt); return; }
+    const id=String(lt.id); const ct=C.get(id); const bt=base?base.get(id):undefined;
+    if(lt._arch){ out.push(lt); used.add(id); return; }              // viajes del archivo: se manejan aparte
+    if(ct){
+      used.add(id);
+      const ls=_sstr(_tClean(lt));
+      if(!bt){ out.push(lt); return; }                                // sin copia base: como antes
+      const bs=_sstr(bt), cs=_sstr(_tClean(ct));
+      if(ls===bs){ out.push(ct); return; }                            // aquí no cambió: lo de la nube
+      if(cs===bs||cs===ls){ out.push(lt); return; }                   // solo cambió aquí
+      out.push(_mergeObj(bt,lt,ct,false));                            // cambió en los dos lados
+    }else{
+      if(bt && _sstr(_tClean(lt))===_sstr(bt) && !del.has(id)) return; // lo borraron en otro equipo
+      out.push(lt);                                                   // viaje nuevo de este equipo
+    }
+  });
+  (cloud||[]).forEach(ct=>{ const id=String(ct.id); if(used.has(id)||del.has(id)) return; out.push(ct); }); // nuevos de otros (o candado)
+  return out;
+}
+// Lee la nube y mezcla. Devuelve null si no se pudo leer (sin señal o solo caché).
+async function _tripsReadMerge(local,base){
+  const csnap=await db.collection('data').doc('trips').get({source:'server'});
+  const cloud=(csnap.exists&&csnap.data().trips)||[];
+  const delOK=(typeof _tripDelOK!=='undefined')?_tripDelOK:new Set();
+  const merged=_mergeTripLists(local,cloud,base,delOK).map(t=>(t&&typeof injectTripImages==='function'&&!t._arch)?injectTripImages(t,_imagesCache||{}):t);
+  return {cloud,merged,exists:csnap.exists};
+}
+// Al llegar una copia nueva de la nube: si había cambios sin subir, se mezclan y se vuelven a guardar
+function _tripsOnCloud(incoming){
+  if(_tripsUnsynced){
+    const u=_tripsUnsynced; _tripsUnsynced=null;
+    const delOK=(typeof _tripDelOK!=='undefined')?_tripDelOK:new Set();
+    const merged=_mergeTripLists(u.local,incoming,u.base,delOK);
+    _tbSet(incoming);
+    setTimeout(()=>{ storeTrips(merged.map(t=>(t&&!t._arch&&typeof injectTripImages==='function')?injectTripImages(t,_imagesCache||{}):t)); },300);
+    return merged;
+  }
+  _tbSet(incoming);
+  return null;
+}
+try{ const _boot=JSON.parse(localStorage.getItem(TRIPS_KEY)||'null'); if(Array.isArray(_boot)) _tbSet(_boot); }catch(e){}
+window.addEventListener('online',()=>{ if(_tripsUnsynced&&fbReady){ const u=_tripsUnsynced; _tripsUnsynced=null; _cachedTrips=u.local; _tripsBase=u.base; storeTrips(u.local); } });
+
+function storeTrips(trips){
   const _promoted=promoteScheduled(trips);
   if(_promoted.length && typeof fireKeyMoment==='function') setTimeout(()=>{ _promoted.forEach(t=>{ try{ fireKeyMoment(t,'start',{scheduled:true}); }catch(e){} }); },500);
   _cachedTrips = trips;
-  localStorage.setItem(TRIPS_KEY, JSON.stringify(trips));
+  try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(trips)); }
+  catch(e){ console.warn('localStorage lleno, se guarda solo en la nube', e); try{ localStorage.removeItem(TRIPS_KEY); }catch(_){} }
+  const base=_tripsBase;   // la copia de la nube de la que salió esta lista
+  const p=_storeChain.then(()=>_storeTripsCloud(trips,base));
+  _storeChain=p.catch(()=>{});
+  return p;
+}
+async function _storeTripsCloud(trips,base){
+  if(fbReady){
+    // ── Mezcla con la nube antes de guardar: el celular solo sube lo que el driver cambió.
+    //    Así una copia vieja del teléfono ya no borra los viajes, rates o PODs que el admin guardó. ──
+    try{
+      const r=await _tripsReadMerge(trips,base);
+      trips=r.merged; _cachedTrips=trips;
+      try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(trips)); }catch(_){}
+    }catch(e){
+      console.warn('No se pudo leer la nube antes de guardar; se guarda en el teléfono y se sube al volver la señal', e);
+      _tripsUnsynced={local:trips, base:(_tripsUnsynced&&_tripsUnsynced.base)||base};
+      showSyncBanner('Sin señal: guardado en el teléfono, se sube solo cuando vuelva la señal', 'err');
+      return;
+    }
+  }
   if(fbReady){
     try{
       // ── Separar imágenes antes de guardar en Firestore ──
@@ -4333,10 +4459,12 @@ async function storeTrips(trips){
       // Limpiar undefined antes de enviar a Firestore
       const tripsPayload = sanitizeForFirestore({ trips: tripsClean, updatedAt: new Date().toISOString() });
       await db.collection('data').doc('trips').set(tripsPayload);
+      try{ _tbSet(tripsPayload.trips); }catch(_){}
 
-      // Guardar imágenes en documento separado (si hay)
+      // Guardar imágenes en documento separado (si hay). Se juntan con las que ya están en memoria
+      // para no borrar fotos de viajes que se tomaron tal cual de la nube.
       if(Object.keys(images).length > 0){
-        const imagesPayload = sanitizeForFirestore({ images, updatedAt: new Date().toISOString() });
+        const imagesPayload = sanitizeForFirestore({ images: Object.assign({}, _imagesCache||{}, images), updatedAt: new Date().toISOString() });
         await db.collection('data').doc('images').set(imagesPayload);
       }
 
@@ -4402,7 +4530,8 @@ function startRealtimeSync(){
     const data = snap.data();
     if(data && data.trips){
       // Reinyectar imágenes del cache antes de actualizar
-      _cachedTrips = data.trips.map(t => injectTripImages(t, _imagesCache));
+      const _mergedPend = _tripsOnCloud(data.trips);
+      _cachedTrips = (_mergedPend||data.trips).map(t => injectTripImages(t, _imagesCache));
       localStorage.setItem(TRIPS_KEY, JSON.stringify(_cachedTrips));
       // Usar _currentSidebarId en lugar de .tab.active (bug fix)
       const id = _currentSidebarId;
@@ -6836,7 +6965,7 @@ async function deleteDieselFromTrip(tripId, fuelIdx){
   renderLog();
 }
 
-function delTrip(id){if(!confirm('¿Eliminar este viaje?'))return;storeTrips(loadTrips().filter(t=>t.id!==id));renderLog();}
+function delTrip(id){if(!confirm('¿Eliminar este viaje?'))return;_tripDelOK.add(String(id));storeTrips(loadTrips().filter(t=>String(t.id)!==String(id)));renderLog();}
 function clearAll(){
   if(!confirm('¿Borrar TODOS los registros?'))return;
   _cachedTrips=[];
@@ -16563,6 +16692,7 @@ window.addEventListener('load', function(){
       // Cargar trips y luego reinyectar imágenes del documento separado
       db.collection('data').doc('trips').get().then(snap=>{
         if(snap.exists&&snap.data().trips){
+          _tbSet(snap.data().trips);
           _cachedTrips=snap.data().trips;
           localStorage.setItem(TRIPS_KEY,JSON.stringify(_cachedTrips));
         }
@@ -16641,7 +16771,7 @@ window.addEventListener('load', function(){
 <script src="visor.js?v=2" defer></script>
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-29a';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-29b';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

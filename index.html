@@ -20102,13 +20102,40 @@ function txSaveBought(remove){
 function txMigrateTruck2(){
   try{
     if(!currentUser||currentUser.role!=='admin') return;
-    const T=loadTrucks(), t=T.find(x=>String(x.id)==='1784253416317'); if(!t||t.purchase) return;
+    const T=loadTrucks(), t=T.find(x=>String(x.id)==='1795454898148')||T.find(x=>String(x.id)==='1784253416317'); if(!t||t.purchase) return;
     t.purchase={date:'2026-07-31',price:20000,down:6000,year:'2018',make:'International',vin:'1HTMMMMNXJH002203',updatedAt:new Date().toISOString()};
     t.makeModel='2018 INTERNATIONAL';
     saveTrucks(T);
   }catch(e){ console.warn('txMigrateTruck2',e); }
 }
-setTimeout(function tryMig(){ if(typeof currentUser!=='undefined'&&currentUser&&loadTrucks().length){ txMigrateTruck2(); } else setTimeout(tryMig,3000); },4000);
+// Una sola vez: los camiones cambiaron de número (id) en nov 2026. Sus documentos (inspección anual, registro,
+// seguro, etiqueta, etc.) quedaron guardados con el número viejo y la Auditoría FMCSA ya no los encontraba.
+// Copia a cada camión los documentos de su número viejo, sin reemplazar nada que el número nuevo ya tenga.
+const TRUCK_OLD_IDS={'1795454898147':'1784253416316','1795454898148':'1784253416317','1795454898149':'1784253416318'};
+async function txMigrateTruckDocs(){
+  try{
+    if(!currentUser||currentUser.role!=='admin') return;
+    if(!(typeof fbReady!=='undefined'&&fbReady&&db)) return;
+    let changed=0;
+    for(const nu of Object.keys(TRUCK_OLD_IDS)){
+      const old=TRUCK_OLD_IDS[nu];
+      const os=await db.collection('docs').doc('truck_'+old).get(); if(!os.exists) continue;
+      const oi=(os.data()||{}).items||{}; if(!Object.keys(oi).length) continue;
+      const ns=await db.collection('docs').doc('truck_'+nu).get(); const nd=ns.exists?(ns.data()||{}):{};
+      const ni=Object.assign({},nd.items||{}); let add=0;
+      Object.keys(oi).forEach(k=>{ const has=ni[k]&&(ni[k].files||[]).length; if(!has){ ni[k]=oi[k]; add++; } });
+      if(!add) continue;
+      await db.collection('docs').doc('truck_'+nu).set(sanitizeForFirestore(Object.assign({},nd,{items:ni,migratedFrom:'truck_'+old})));
+      changed+=add;
+    }
+    // GVWR de la etiqueta de la puerta (25,999 lb) si el camión no lo tiene
+    const T=loadTrucks(); let g=0;
+    T.forEach(t=>{ if((String(t.id)==='1795454898147'||String(t.id)==='1795454898148')&&!t.gvwr){ t.gvwr=25999; g++; } });
+    if(g) saveTrucks(T);
+    if(changed){ _audDocs=null; if(document.getElementById('page-auditoria')&&document.getElementById('page-auditoria').classList.contains('active')) renderAuditoria(true); }
+  }catch(e){ console.warn('txMigrateTruckDocs',e); }
+}
+setTimeout(function tryMig(){ if(typeof currentUser!=='undefined'&&currentUser&&loadTrucks().length){ txMigrateTruck2(); txMigrateTruckDocs(); } else setTimeout(tryMig,3000); },4000);
 function txExportCSV(){
   const year=txYear(), C=txCompute(year), D=txDrivers(year), P=txPerDiem(year), I=window._txIftaLast;
   const R=[];
@@ -20418,8 +20445,8 @@ async function bdUpload(){
 // ===== LISTA PARA LA AUDITORÍA DE FMCSA (New Entrant Safety Audit) =====
 let _audDocs=null, _audAt=0, _audCfg=null;
 // Quién cuenta en la auditoría: activo (todo vigente), ex (manejó antes: su expediente se guarda 3 años), fuera (nunca manejó / no existe)
-const AUD_DEFAULT={drivers:{walter:'activo',JAIRO:'activo',ljuarez:'activo',FNajarro:'ex',JOSEBT:'ex',driver1:'fuera',Rodrigo:'fuera'},trucks:{'1784253416318':'fuera'}};
-function audSt(kind,id){ const c=_audCfg||AUD_DEFAULT; return ((c[kind]||{})[String(id)])||'activo'; }
+const AUD_DEFAULT={drivers:{walter:'activo',JAIRO:'activo',ljuarez:'activo',FNajarro:'ex',JOSEBT:'ex',driver1:'fuera',Rodrigo:'fuera'},trucks:{'1784253416318':'fuera','1795454898149':'fuera'}};
+function audSt(kind,id){ const c=_audCfg||AUD_DEFAULT; return ((c[kind]||{})[String(id)])||((AUD_DEFAULT[kind]||{})[String(id)])||'activo'; }
 async function audSetSt(kind,id,v){ _audCfg=_audCfg||JSON.parse(JSON.stringify(AUD_DEFAULT)); (_audCfg[kind]=_audCfg[kind]||{})[String(id)]=v;
   try{ await db.collection('data').doc('auditoria').set(sanitizeForFirestore(_audCfg)); }catch(e){ console.warn('auditoria',e); } renderAuditoria(); }
 function audTripRange(u){ const T=loadTrips().concat(typeof _archiveTrips!=='undefined'?_archiveTrips:[]); let a='',b='',n=0;
@@ -20773,7 +20800,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-25j';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-29a';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

@@ -10289,7 +10289,7 @@ function renderWeekDash(){
   const sum=(arr,f)=>arr.reduce((a,x)=>a+(f(x)||0),0);
   const head=`<tr><th># Carga</th><th>Chofer</th><th class="l">Ruta<small>(origen → destino)</small></th><th class="l">Desde<small>(dónde estaba)</small></th><th class="l">Hasta<small>(pickup)</small></th><th>Millas<small>muertas</small></th><th>Millas<small>cargadas</small></th><th>Millas<small>totales</small></th><th>Rate<small>(gross)</small></th>${DSP?`<th>Rate por milla<small>(millas cargadas)</small></th><th class="g" data-no-tr>Profit dispatch</th>`:`<th>Rate por milla<small>(RPM all-in)</small></th>`}${DSP?'':`<th>Galones</th><th>Precio<small>prom/gal</small></th><th>Costo diésel<small>por milla</small></th><th>Pago chofer</th>${anyDisp?'<th>Dispatcher</th>':''}<th>Factoring</th><th>Diésel / otros</th><th class="g">Ganancia<small>YENAVI</small></th>`}</tr>`;
   const row=(x,prov)=>{ const t=x.t,c=x.c; return `<tr${DSP?'':` onclick='openEditModal(${JSON.stringify(t.id)})'`}>
-    <td><b>${t.rc?'#'+rpEsc(t.rc):'—'}</b></td><td><b>${rpEsc(first(t.driverName))}</b></td>
+    <td><b>${t.rc?'#'+rpEsc(t.rc):'—'}</b>${t.rcDriveLink?`<br><a href="${t.rcDriveLink}" target="_blank" rel="noopener" onclick="event.stopPropagation()" data-no-tr style="display:inline-block;margin-top:3px;padding:2px 8px;border-radius:6px;background:#EFF6FF;color:#1D4ED8;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap;">📄 ${TR('Ver RC','View RC')}</a>`:''}${t.rcSignedDriveLink?`<br><a href="${t.rcSignedDriveLink}" target="_blank" rel="noopener" onclick="event.stopPropagation()" data-no-tr style="display:inline-block;margin-top:3px;padding:2px 8px;border-radius:6px;background:#F0FDF4;color:#15803D;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap;">✍️ ${TR('RC firmado','Signed RC')}</a>`:''}${!t.rcDriveLink&&!t.rcSignedDriveLink?`<br><small data-no-tr style="color:#B45309;font-weight:700;">${TR('Sin RC','No RC')}</small>`:''}</td><td><b>${rpEsc(first(t.driverName))}</b></td>
     <td class="l">${rpEsc(t.city1||t.z1||'—')}, ${t.state1||''} →<br>${rpEsc(t.city2||t.z2||'—')}, ${t.state2||''}</td>
     <td class="l">${rpEsc(c.from)}</td><td class="l">${rpEsc(t.city1||t.z1||'—')}, ${t.state1||''}</td>
     <td>${c.pend?'…':N(c.dead)}</td><td>${N(c.loaded)}</td><td>${N(c.tot)}</td><td>${c.lv?M(c.lv):'—'}</td>
@@ -20873,7 +20873,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-30i';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-30j';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

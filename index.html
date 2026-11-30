@@ -20671,7 +20671,7 @@ function dhPatchReport(){
 // --- Flota ahora: cada camión con driver, señal en vivo, a dónde va y cuándo llega ---
 let _dhFleetAt=0, _dhFleetHTML='';
 async function dhFleet(box){
-  const head=`<div class="rp-card-h"><span>🚚 ${TR('Flota ahora','Fleet now')}</span><button class="btn-sm" onclick="_dhFleetAt=0;dhFleet(document.getElementById('dh-fleet'))">↻</button></div>`;
+  const head=`<div class="rp-card-h"><span>🚚 ${TR('Avance al delivery','Progress to delivery')}</span><button class="btn-sm" onclick="_dhFleetAt=0;dhFleet(document.getElementById('dh-fleet'))">↻</button></div>`;
   if(_dhFleetHTML&&Date.now()-_dhFleetAt<60000){ box.innerHTML=head+_dhFleetHTML; return; }
   if(!_dhFleetHTML) box.innerHTML=head+'<div class="home-empty">⏳ '+TR('Buscando los camiones…','Locating trucks…')+'</div>';
   const trucks=loadTrucks()||[], users=getUsers()||[], trips=loadTrips()||[], live={}, now=Date.now();

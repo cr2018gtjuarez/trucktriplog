@@ -4751,8 +4751,8 @@ if(ETA_APP && false){ try{
 const ETA_APP_PAGES=['eta'];
 const ETA_APP_MENU=[{id:'eta',icon:'⏱️',label:'ETA',es:'ETA',en:'ETA',main:1}];
 // Usuario Dispatch: ETA + Historial (todo el historial, solo para ver; no puede editar ni borrar)
-const DISPATCH_PAGES=['dhome','new','eta','entransito','log','mercado'];
-const DISPATCH_MENU=[{id:'dhome',icon:'📊',label:'Dashboard',es:'Dashboard',en:'Dashboard',main:1},{id:'new',icon:'➕',label:'Nuevo viaje',es:'Nuevo',en:'New'},{id:'eta',icon:'⏱️',label:'ETA',es:'ETA',en:'ETA'},{id:'entransito',icon:'🚚',label:'En Tránsito',es:'En Tránsito',en:'In transit'},{id:'log',icon:'📋',label:'Historial',es:'Historial',en:'History'},{id:'mercado',icon:'📊',label:'Análisis de mercado',es:'Mercado',en:'Market'}];
+const DISPATCH_PAGES=['dhome','new','eta','entransito','log','mercado','drvdocs'];
+const DISPATCH_MENU=[{id:'dhome',icon:'📊',label:'Dashboard',es:'Dashboard',en:'Dashboard',main:1},{id:'new',icon:'➕',label:'Nuevo viaje',es:'Nuevo',en:'New'},{id:'eta',icon:'⏱️',label:'ETA',es:'ETA',en:'ETA'},{id:'entransito',icon:'🚚',label:'En Tránsito',es:'En Tránsito',en:'In transit'},{id:'log',icon:'📋',label:'Historial',es:'Historial',en:'History'},{id:'mercado',icon:'📊',label:'Análisis de mercado',es:'Mercado',en:'Market'},{id:'drvdocs',icon:'📁',label:'Documentos camiones',es:'Camiones',en:'Trucks'}];
 function isDispatch(){ return typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='dispatch'; }
 function etaPagesFor(){ return isDispatch()?DISPATCH_PAGES:ETA_APP_PAGES; }
 function etaOnlyMode(){ return ETA_APP||(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='dispatch'); }
@@ -7274,6 +7274,7 @@ function ddFolder(u){ return u===DD_CO?'Documentos_compania':ddIsTruck(u)?'Docum
 function ddGroups(u){ return u===DD_CO?['c']:ddIsTruck(u)?['t']:['p','s']; }
 let _ddSel='', _ddData={};
 function ddPeople(){
+  if(isDispatch()) return (loadTrucks()||[]).map(t=>({username:'truck:'+t.id,name:'🚚 '+t.name+(t.plate?' · '+t.plate:'')}));
   const out=[{username:DD_CO,name:'🏢 YENAVI FREIGHT LLC (compañía)'}]; const seen={};
   getUsers().filter(u=>u.role!=='admin'&&u.role!=='dispatch'&&u.role!=='contador').forEach(u=>{ seen[u.username]=1; out.push({username:u.username,name:(u.firstName&&u.lastName)?u.firstName+' '+u.lastName:(u.name||u.username)}); });
   // Leonardo maneja también: su carpeta de driver
@@ -7306,7 +7307,8 @@ async function renderDrvDocsPage(){
   _ddData[_ddSel]=await ddLoad(_ddSel); ddPaint();
 }
 let _ddOneType='';
-function ddPaint(){
+function ddPaint(){ ddPaint0(); if(isDispatch()) try{ const L=document.getElementById('dd-list'); L.querySelectorAll('input[type=date]').forEach(e=>{ const v=e.value; const sp=document.createElement('span'); sp.style.cssText='font-size:12px;color:var(--text3);'; sp.textContent=v?'Vence '+fmtDate(v):''; e.replaceWith(sp); }); L.querySelectorAll('button').forEach(b=>{ const oc=b.getAttribute('onclick')||''; if(/dd-one|dd-multi/.test(oc)) b.remove(); }); L.querySelectorAll('div').forEach(d=>{ if(/^Con "Subir varios"/.test(d.textContent||'')&&!d.children.length) d.remove(); }); }catch(e){} }
+function ddPaint0(){
   const L=document.getElementById('dd-list'); if(!L) return; const esc=etaEsc; const D=(_ddData[_ddSel]||{}).items||{};
   const today=rpLocalISO(new Date());
   const row=k=>{ const T=DRV_DOCS[k], it=D[k]||{}, files=it.files||[];
@@ -7329,7 +7331,7 @@ function ddPaint(){
     ${G.map(g=>`<div style="font-size:11px;font-weight:800;color:var(--text3);text-transform:uppercase;margin-top:12px;">${DRV_DOC_GROUPS[g]}</div>${keys.filter(k=>DRV_DOCS[k].g===g||(k==='other'&&g===G[G.length-1]&&_ddSel!==DD_CO&&!ddIsTruck(_ddSel))).filter((k,i,a)=>a.indexOf(k)===i).map(row).join('')}`).join('')}`;
 }
 async function ddSave(u,fn){ const ref=db.collection('docs').doc(ddDocId(u)); const s=await ref.get(); const cur=s.exists?s.data():{items:{}}; cur.items=cur.items||{}; fn(cur); if(ddIsTruck(u)) cur.truckId=u.slice(6); else if(u!==DD_CO) cur.username=u; await ref.set(cur); _ddData[u]=cur; }
-async function ddSetExp(k,v){ if(!(fbReady&&db)) return alert('Necesitas internet.'); try{ await ddSave(_ddSel,cur=>{ cur.items[k]=Object.assign({},cur.items[k]||{},{exp:v||'',expBy:'manual',updatedAt:new Date().toISOString(),by:currentUser.username}); }); }catch(e){ alert('No se pudo guardar: '+(e.message||e)); } ddPaint(); }
+async function ddSetExp(k,v){ if(isDispatch()) return alert('Solo para ver.'); if(!(fbReady&&db)) return alert('Necesitas internet.'); try{ await ddSave(_ddSel,cur=>{ cur.items[k]=Object.assign({},cur.items[k]||{},{exp:v||'',expBy:'manual',updatedAt:new Date().toISOString(),by:currentUser.username}); }); }catch(e){ alert('No se pudo guardar: '+(e.message||e)); } ddPaint(); }
 async function ddUploadFile(u,k,f){
   let dataUrl=await new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=ko; r.readAsDataURL(f); });
   if(/^data:image\//.test(dataUrl)){ try{ dataUrl=await shrinkDataUrl(dataUrl,2000,0.85); }catch(e){} }
@@ -7341,9 +7343,9 @@ async function ddUploadFile(u,k,f){
   await ddSave(u,cur=>{ const it=cur.items[k]||{}; cur.items[k]=Object.assign({},it,{files:(it.files||[]).concat([file]).slice(ddIsTruck(u)?-20:-6),updatedAt:file.at,by:currentUser.username}); });
 }
 function ddBusy(t){ let b=document.getElementById('dd-busy'); if(!t){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='dd-busy'; b.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99999;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;padding:20px;text-align:center;'; document.body.appendChild(b); } b.textContent=t; }
-async function ddUploadOne(files){ const f=files&&files[0]; const inp=document.getElementById('dd-one'); if(!f||!_ddOneType) return; if(!(fbReady&&db)) return alert('Necesitas internet.');
+async function ddUploadOne(files){ if(isDispatch()) return alert('Solo para ver.'); const f=files&&files[0]; const inp=document.getElementById('dd-one'); if(!f||!_ddOneType) return; if(!(fbReady&&db)) return alert('Necesitas internet.');
   ddBusy('Subiendo '+DRV_DOCS[_ddOneType].es+'…'); try{ await ddUploadFile(_ddSel,_ddOneType,f); }catch(e){ alert('No se pudo subir: '+(e.message||e)); } finally{ ddBusy(''); if(inp) inp.value=''; ddPaint(); } }
-async function ddUploadMany(files){
+async function ddUploadMany(files){ if(isDispatch()) return alert('Solo para ver.');
   const inp=document.getElementById('dd-multi'); const list=Array.from(files||[]); if(!list.length) return; if(!(fbReady&&db)) return alert('Necesitas internet.');
   const nameOf=u=>u===DD_CO?'Compañía':ddIsTruck(u)?((ddPeople().find(p=>p.username===u)||{}).name||u):((ddPeople().find(p=>p.username===u)||{}).name||u).replace(/ \(admin y driver\)$/,'');
   const plan=ddIsTruck(_ddSel)?list.map(f=>({f,k:ddGuessTruck(f.name),u:_ddSel})):list.map(f=>{ let k=ddGuess(f.name); let u=DRV_DOCS[k].g==='c'&&k!=='other'?DD_CO:_ddSel; if(u===DD_CO&&k==='other') k='other_co'; return {f,k,u}; });
@@ -19621,7 +19623,7 @@ function sidebarNav(id){
   if(id==='entransito') renderEnTransito();
   if(id==='pq'){ if(!currentUser||(currentUser.role!=='admin'&&!etaOnlyMode())) return sidebarNav('home'); pqMount('premium'); }
   if(id==='tql'){ if(!currentUser||(currentUser.role!=='admin'&&!etaOnlyMode())) return sidebarNav('home'); pqMount('tql'); }
-  if(id==='drvdocs'){ if(!currentUser||currentUser.role!=='admin') return sidebarNav('home'); renderDrvDocsPage(); }
+  if(id==='drvdocs'){ if(!currentUser||(currentUser.role!=='admin'&&!isDispatch())) return sidebarNav('home'); renderDrvDocsPage(); }
   if(id==='eta'){ if(!currentUser||(currentUser.role!=='admin'&&currentUser.role!=='dispatch')) return sidebarNav('home'); renderEtaPage(); setTimeout(etaShotMount,50); }
   if(id==='brokerreport') renderBrokerReport();
   if(id==='impuestos') renderImpuestos();
@@ -20800,7 +20802,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-29a';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-30a';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

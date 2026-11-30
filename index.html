@@ -8845,6 +8845,7 @@ function loadFuelBlocksIntoUI(fuelLoads){
         const prev=document.getElementById('inv-preview-'+n);
         if(prev){ prev.innerHTML=`<img src="${fl.driveThumb}" onclick="window.open('${fl.driveLink||fl.driveThumb}','_blank')"/><div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><span style="font-size:11px;color:var(--green);">En Drive ✓</span><button class="btn-sm btn-red-sm" onclick="removeInvoice(${n})" style="padding:2px 8px;font-size:11px;">Quitar</button></div>`; prev.style.display='block'; const btn=document.getElementById('inv-btn-'+n); if(btn) btn.style.display='none'; }
       }
+      { const ia=document.querySelector('#fb-'+n+' .invoice-area'); if(ia){ const ex=document.createElement('div'); ex.id='fx-'+n; ex.innerHTML=fuelExtraAdminHtml(n); ia.appendChild(ex); } }
       const st=document.getElementById('fstation-'+n); if(st) st.value = fl.station||'';
       const fd=document.getElementById('fdate-'+n); if(fd) fd.value = fl.date||'';
       const ga=document.getElementById('fgal-'+n); if(ga) ga.value = fl.gal||'';
@@ -16721,6 +16722,29 @@ function fuelPhotosMissing(){
   return miss.length?(en?'Missing photos: ':'Faltan fotos: ')+miss.join(', ')+(en?'.\n\nEvery diesel load needs the ticket, dashboard (mileage) and pump photos.':'.\n\nEn cada carga de diésel hay que subir el ticket, el Dashboard con el millaje y la pantalla de la bomba.'):null;
 }
 // Miniaturas de las fotos extra (para las listas de cargas)
+// En Tránsito (admin): fotos del tablero y de la bomba de cada carga, con botón para quitarlas si no sirven
+function fuelExtraAdminHtml(n){
+  const fl=fuelMeta[n]||{}; const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isAdm=!!(currentUser&&currentUser.role==='admin');
+  const parts=FUEL_EXTRA.map(x=>{ const th=fl[x.k+'DriveThumb'], lk=fl[x.k+'DriveLink']||th; if(!th&&!lk) return '';
+    return '<div style="text-align:center;width:84px;"><img src="'+esc(th||'')+'" alt="'+esc(x.es)+'" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:pointer;background:#E5E7EB;" onclick="window.open(\''+esc(lk)+'\',\'_blank\')"/>'
+      +'<div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.2;">'+esc(x.es)+'</div>'
+      +(isAdm?'<button type="button" class="btn-sm btn-red-sm fx-del" onclick="fuelExtraDelete('+n+',\''+x.k+'\')" style="padding:2px 8px;font-size:11px;margin-top:3px;">Quitar</button>':'')+'</div>'; }).filter(Boolean);
+  return parts.length?'<div class="invoice-label" style="margin-top:10px;">📸 Tablero y bomba</div><div style="display:flex;gap:10px;flex-wrap:wrap;">'+parts.join('')+'</div>':'';
+}
+async function fuelExtraDelete(n,k){
+  if(!currentUser||currentUser.role!=='admin') return;
+  const fl=fuelMeta[n]; if(!fl) return; const X=FUEL_EXTRA.find(x=>x.k===k)||{es:k};
+  if(!confirm('¿Quitar la foto "'+X.es+'" de la carga #'+n+'?\n\nSe quita de la app. El archivo sigue guardado en Google Drive por si lo necesitas.')) return;
+  const strip=o=>{ ['DriveFileId','DriveLink','DriveThumb','Status'].forEach(f=>delete o[k+f]); o[k+'Deleted']=new Date().toISOString(); };
+  strip(fl);
+  try{
+    const T=loadTrips(); const id=_adminActiveTrip&&_adminActiveTrip.id; const i=T.findIndex(t=>String(t.id)===String(id));
+    if(i>=0){ let hit=false; const L=(T[i].fuelLoads||[]).map((l,j)=>{ if((fl.loadId!=null&&String(l.loadId)===String(fl.loadId))||(fl.loadId==null&&j===n-1)){ hit=true; const c={...l}; strip(c); return c; } return l; });
+      if(hit){ T[i]={...T[i],fuelLoads:L}; await storeTrips(T); _adminActiveTrip=T[i]; } }
+  }catch(e){ alert('No se pudo quitar: '+(e.message||e)); }
+  const box=document.getElementById('fx-'+n); if(box) box.innerHTML=fuelExtraAdminHtml(n);
+}
 function fuelExtraThumbs(fl){
   if(!fl) return '';
   const en=window.TL_LANG==='en';
@@ -20802,7 +20826,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-30a';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-30b';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{
@@ -20826,7 +20850,7 @@ setTimeout(appVerShow,1500);
   body.ro-dispatch #entransito-detail #btn-add-fuel, body.ro-dispatch #entransito-detail #fuel-blocks button,
   body.ro-dispatch #entransito-detail button[onclick*="adminCancelTrip"], body.ro-dispatch #entransito-detail button[onclick*="adminSaveProgress"], body.ro-dispatch #entransito-detail button[onclick*="adminFinishTrip"],
   body.ro-dispatch #entransito-detail button[onclick*="approveDoc"], body.ro-dispatch #entransito-detail button[onclick*="rejectDoc"], body.ro-dispatch #entransito-detail [onclick*="editBrokerEmail"],
-  body.ro-dispatch #entransito-detail button[onclick*="removeInvoice"]{display:none!important}
+  body.ro-dispatch #entransito-detail button[onclick*="removeInvoice"], body.ro-dispatch #entransito-detail .fx-del{display:none!important}
   /* Dispatch en Análisis de mercado: sin ganancia ni botones para arreglar datos */
   body.ro-dispatch #page-mercado .mk-bt th:nth-child(5), body.ro-dispatch #page-mercado .mk-bt td:nth-child(5),
   body.ro-dispatch #page-mercado button[onclick*="bfOpen"], body.ro-dispatch #page-mercado button[onclick*="recalcAllDeadMiles"], body.ro-dispatch #page-mercado button[onclick*="undoRecalcDeadMiles"]{display:none!important}

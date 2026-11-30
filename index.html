@@ -10333,6 +10333,7 @@ function renderWeekDash(){
     <div class="wd-upd"><div>ÚLTIMA ACTUALIZACIÓN</div><b>${now.toLocaleDateString('es-US',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()} • ${now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} CT</b></div>
   </div>
 
+  ${DSP?'<div id="dh-fleet" class="card rp-card" style="margin:12px 0;"></div>':''}
   <div class="wd-sec green"><div class="wd-sh"><span class="ic">✓</span>VIAJES FINALIZADOS</div>${table(D,false,'TOTAL FINALIZADOS','Sin viajes finalizados en esta semana.')}</div>
   <div class="wd-sec amber"><div class="wd-sh"><span class="ic">◷</span>VIAJES EN RUTA</div>${table(A,true,'TOTAL EN RUTA','Sin viajes en ruta.')}</div>
 
@@ -10398,6 +10399,7 @@ function renderWeekDash(){
       <div class="wd-con"><div class="fh"><span class="ic ok">✓</span>CONCLUSIÓN DE LA SEMANA</div><ul>${(conc.length?conc:['Sin cargas en esta semana.']).map(o=>`<li>${rpEsc(o)}</li>`).join('')}</ul></div>
     </div>
   </div>`;
+  if(DSP) try{ const fb=document.getElementById('dh-fleet'); if(fb) dhFleet(fb); }catch(e){ console.warn('dh-fleet',e); }
 }
 
 // ===== Semanas (sáb–vie) para todos los reportes =====
@@ -20864,7 +20866,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-30h';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-30i';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

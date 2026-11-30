@@ -10846,7 +10846,7 @@ function logTripDetailHTML(t){ return `
             <span style="display:flex;align-items:center;gap:6px;"><span class="fuel-item-cost">$${fl.cost.toFixed(2)}</span>
             <button onclick="deleteDieselFromTrip(${t.id},${fi})" style="font-size:10px;color:var(--red);background:none;border:none;cursor:pointer;font-family:inherit;">✕</button>
             </span></div>
-            ${(!fl.image&&fl.driveThumb)?`<div class="fuel-item-img"><img src="${fl.driveThumb}" onclick="window.open('${fl.driveLink||fl.driveThumb}','_blank')"/><div style="font-size:11px;color:var(--green);margin-top:3px;">En Drive ✓</div></div>`:fl.image?`<div class="fuel-item-img"><img src="${fl.image}" onclick="openLightbox('${fl.image.replace(/'/g,"\\'")}')"/><div style="font-size:11px;color:#aaa;margin-top:3px;">Toca para ampliar</div></div>`:'<div style="font-size:11px;color:#ccc;margin-top:4px;">Sin recibo adjunto</div>'}${fuelExtraThumbs(fl)}
+            ${fuelPhotosHist(t,fl,fi)}
           </div>`).join('')}
       </div>
       <!-- ANÁLISIS POR MILLA -->
@@ -11193,6 +11193,34 @@ async function saveAddDiesel(){
   renderLog();
 }
 
+// Historial: fotos de cada carga de diésel (recibo, tablero y bomba). El admin puede quitar las que no sirven
+// (por ejemplo las que se subieron solas desde WhatsApp). El archivo sigue en Google Drive.
+const FUEL_PHOTO_KEYS=[{k:'receipt',es:'Recibo'},{k:'dash',es:'Tablero (millaje)'},{k:'pump',es:'Pantalla de la bomba'}];
+function fuelPhotoFields(k){ return k==='receipt'?{id:'driveFileId',link:'driveLink',thumb:'driveThumb',st:'driveStatus',img:'image'}:{id:k+'DriveFileId',link:k+'DriveLink',thumb:k+'DriveThumb',st:k+'Status',img:null}; }
+function fuelPhotosHist(t,fl,fi){
+  const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isAdm=!!(currentUser&&currentUser.role==='admin');
+  const cards=FUEL_PHOTO_KEYS.map(P=>{ const F=fuelPhotoFields(P.k); const img=F.img?fl[F.img]:null; const th=img||fl[F.thumb]; if(!th) return '';
+    const open=img?`openLightbox(this.src)`:`window.open('${esc(fl[F.link]||th)}','_blank')`;
+    return `<div style="text-align:center;width:86px;"><img src="${esc(th)}" alt="${esc(P.es)}" onclick="${open}" style="width:78px;height:78px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:pointer;background:#E5E7EB;"/>
+      <div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.2;">${esc(P.es)}</div>
+      ${isAdm?`<button type="button" onclick="tripPhotoDelete(${t.id},${fi},'${P.k}')" style="font-size:11px;font-weight:700;padding:2px 8px;margin-top:3px;border-radius:7px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;cursor:pointer;font-family:inherit;">Quitar</button>`:''}</div>`; }).filter(Boolean);
+  const pend=FUEL_EXTRA.map(x=>{ const st=fl[x.k+'Status']; return (!fl[x.k+'DriveThumb']&&st==='pending')?'<div style="font-size:10px;color:#C2410C;">📤 '+x.es+'</div>':''; }).join('');
+  if(!cards.length) return '<div style="font-size:11px;color:#ccc;margin-top:4px;">Sin fotos adjuntas</div>'+pend;
+  return `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:6px;">${cards.join('')}</div>`+pend;
+}
+async function tripPhotoDelete(tripId, fi, k){
+  if(!currentUser||currentUser.role!=='admin') return;
+  const P=FUEL_PHOTO_KEYS.find(x=>x.k===k)||{es:k}; const F=fuelPhotoFields(k);
+  if(!confirm('¿Quitar la foto "'+P.es+'" de la carga #'+(fi+1)+'?\n\nSe quita de la app. El archivo sigue guardado en Google Drive por si lo necesitas.')) return;
+  const trips=loadTrips(); const idx=trips.findIndex(t=>String(t.id)===String(tripId)); if(idx<0) return;
+  const L=(trips[idx].fuelLoads||[]).slice(); const c={...(L[fi]||{})};
+  [F.id,F.link,F.thumb,F.st].forEach(f=>delete c[f]); if(F.img) c[F.img]=null; c[k+'Deleted']=new Date().toISOString();
+  L[fi]=c; trips[idx]={...trips[idx],fuelLoads:L};
+  try{ await storeTrips(trips); }catch(e){ alert('No se pudo quitar: '+(e.message||e)); }
+  try{ renderLog(); }catch(e){}
+  try{ if(typeof _adminActiveTrip!=='undefined'&&_adminActiveTrip&&String(_adminActiveTrip.id)===String(tripId)&&document.getElementById('entransito-detail')?.style.display==='block') openTripDetail(_adminActiveTrip.id); }catch(e){}
+}
 async function deleteDieselFromTrip(tripId, fuelIdx){
   if(!confirm('¿Eliminar esta carga de diesel?')) return;
   const trips = loadTrips();
@@ -20826,7 +20854,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-30b';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-30c';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

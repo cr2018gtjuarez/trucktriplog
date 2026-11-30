@@ -4751,8 +4751,8 @@ if(ETA_APP && false){ try{
 const ETA_APP_PAGES=['eta'];
 const ETA_APP_MENU=[{id:'eta',icon:'⏱️',label:'ETA',es:'ETA',en:'ETA',main:1}];
 // Usuario Dispatch: ETA + Historial (todo el historial, solo para ver; no puede editar ni borrar)
-const DISPATCH_PAGES=['dhome','new','eta','entransito','log','mercado','drvdocs'];
-const DISPATCH_MENU=[{id:'dhome',icon:'📊',label:'Dashboard',es:'Dashboard',en:'Dashboard',main:1},{id:'new',icon:'➕',label:'Nuevo viaje',es:'Nuevo',en:'New'},{id:'eta',icon:'⏱️',label:'ETA',es:'ETA',en:'ETA'},{id:'entransito',icon:'🚚',label:'En Tránsito',es:'En Tránsito',en:'In transit'},{id:'log',icon:'📋',label:'Historial',es:'Historial',en:'History'},{id:'mercado',icon:'📊',label:'Análisis de mercado',es:'Mercado',en:'Market'},{id:'drvdocs',icon:'📁',label:'Documentos camiones',es:'Camiones',en:'Trucks'}];
+const DISPATCH_PAGES=['dashboard','dhome','new','eta','entransito','log','mercado','drvdocs'];
+const DISPATCH_MENU=[{id:'dashboard',icon:'📊',label:'Dashboard',es:'Dashboard',en:'Dashboard',main:1},{id:'new',icon:'➕',label:'Nuevo viaje',es:'Nuevo',en:'New'},{id:'eta',icon:'⏱️',label:'ETA',es:'ETA',en:'ETA'},{id:'entransito',icon:'🚚',label:'En Tránsito',es:'En Tránsito',en:'In transit'},{id:'log',icon:'📋',label:'Historial',es:'Historial',en:'History'},{id:'mercado',icon:'📊',label:'Análisis de mercado',es:'Mercado',en:'Market'},{id:'drvdocs',icon:'📁',label:'Documentos camiones',es:'Camiones',en:'Trucks'}];
 function isDispatch(){ return typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='dispatch'; }
 function etaPagesFor(){ return isDispatch()?DISPATCH_PAGES:ETA_APP_PAGES; }
 function etaOnlyMode(){ return ETA_APP||(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='dispatch'); }
@@ -5526,7 +5526,7 @@ function startApp(user){
   }
 
   // Dispatch: entra directo al ETA (solo ve eso)
-  if(user.role === 'dispatch'){ setTimeout(()=>sidebarNav('dhome'),60); }
+  if(user.role === 'dispatch'){ setTimeout(()=>sidebarNav('dashboard'),60); }
   else if(ETA_APP){ setTimeout(()=>sidebarNav('eta'),60); }
   // Contador: entra directo a los libros (solo lectura)
   if(user.role === 'contador'){ setTimeout(()=>sidebarNav('contabilidad'),60); }
@@ -10245,6 +10245,7 @@ function wdTripCalc(t,row){
 function renderWeekDash(){
   const box=document.getElementById('wd'); if(!box) return;
   if(!wdAnchor) wdAnchor=new Date();
+  const DSP=isDispatch(); if(DSP) wdMode='week'; // Dispatch: mismo dashboard, sin ganancia, pagos ni gastos
   if(wdMode==='month') return renderMonthDash();
   const st=rpMonday(wdAnchor), en=new Date(st); en.setDate(en.getDate()+6);
   const from=rpLocalISO(st), to=rpLocalISO(en);
@@ -10274,16 +10275,16 @@ function renderWeekDash(){
   const N=v=>Math.round(v||0).toLocaleString('en-US');
   const first=n=>(n||'—').trim().split(' ')[0].replace(/^./,c=>c.toUpperCase()).replace(/^(.)(.*)$/,(m,a,b)=>a+b.toLowerCase());
   const sum=(arr,f)=>arr.reduce((a,x)=>a+(f(x)||0),0);
-  const head=`<tr><th># Carga</th><th>Chofer</th><th class="l">Ruta<small>(origen → destino)</small></th><th class="l">Desde<small>(dónde estaba)</small></th><th class="l">Hasta<small>(pickup)</small></th><th>Millas<small>muertas</small></th><th>Millas<small>cargadas</small></th><th>Millas<small>totales</small></th><th>Rate<small>(gross)</small></th><th>Rate por milla<small>(RPM all-in)</small></th><th>Galones</th><th>Precio<small>prom/gal</small></th><th>Costo diésel<small>por milla</small></th><th>Pago chofer</th>${anyDisp?'<th>Dispatcher</th>':''}<th>Factoring</th><th>Diésel / otros</th><th class="g">Ganancia<small>YENAVI</small></th></tr>`;
-  const row=(x,prov)=>{ const t=x.t,c=x.c; return `<tr onclick='openEditModal(${JSON.stringify(t.id)})'>
+  const head=`<tr><th># Carga</th><th>Chofer</th><th class="l">Ruta<small>(origen → destino)</small></th><th class="l">Desde<small>(dónde estaba)</small></th><th class="l">Hasta<small>(pickup)</small></th><th>Millas<small>muertas</small></th><th>Millas<small>cargadas</small></th><th>Millas<small>totales</small></th><th>Rate<small>(gross)</small></th><th>Rate por milla<small>(RPM all-in)</small></th>${DSP?'':`<th>Galones</th><th>Precio<small>prom/gal</small></th><th>Costo diésel<small>por milla</small></th><th>Pago chofer</th>${anyDisp?'<th>Dispatcher</th>':''}<th>Factoring</th><th>Diésel / otros</th><th class="g">Ganancia<small>YENAVI</small></th>`}</tr>`;
+  const row=(x,prov)=>{ const t=x.t,c=x.c; return `<tr${DSP?'':` onclick='openEditModal(${JSON.stringify(t.id)})'`}>
     <td><b>${t.rc?'#'+rpEsc(t.rc):'—'}</b></td><td><b>${rpEsc(first(t.driverName))}</b></td>
     <td class="l">${rpEsc(t.city1||t.z1||'—')}, ${t.state1||''} →<br>${rpEsc(t.city2||t.z2||'—')}, ${t.state2||''}</td>
     <td class="l">${rpEsc(c.from)}</td><td class="l">${rpEsc(t.city1||t.z1||'—')}, ${t.state1||''}</td>
     <td>${c.pend?'…':N(c.dead)}</td><td>${N(c.loaded)}</td><td>${N(c.tot)}</td><td>${c.lv?M(c.lv):'—'}</td>
-    <td><b>${c.rpm!=null?M(c.rpm):'—'}</b></td><td>${c.gal?c.gal.toLocaleString('en-US',{maximumFractionDigits:3}):'N/D'}</td><td>${c.ppg!=null?M(c.ppg):'N/D'}</td><td>${c.dpm!=null?M(c.dpm):'N/D'}</td>
+    <td><b>${c.rpm!=null?M(c.rpm):'—'}</b></td>${DSP?'':`<td>${c.gal?c.gal.toLocaleString('en-US',{maximumFractionDigits:3}):'N/D'}</td><td>${c.ppg!=null?M(c.ppg):'N/D'}</td><td>${c.dpm!=null?M(c.dpm):'N/D'}</td>
     <td>${M(c.driverPay)}${c.payPct?`<small>(${c.payPct}%)</small>`:''}</td>${anyDisp?`<td>${M(c.disp)}</td>`:''}<td>${M(c.fact)}</td><td>${M(c.diesel)}</td>
-    <td class="g${prov?' prov':''}">${M(c.net)}${prov?'<small>(provisional)</small>':''}</td></tr>`; };
-  const tot=(arr,label,prov)=>{ const L=sum(arr,x=>x.c.lv), T=sum(arr,x=>x.c.tot); return `<tr class="tt"><td colspan="5" class="r">${label} (${arr.length})</td><td>${N(sum(arr,x=>x.c.dead))}</td><td>${N(sum(arr,x=>x.c.loaded))}</td><td>${N(T)}</td><td>${M(L)}</td><td>${rateTxt(wdRate(arr),'allRate')}</td><td>${sum(arr,x=>x.c.gal)?sum(arr,x=>x.c.gal).toLocaleString('en-US',{maximumFractionDigits:3}):'—'}</td><td>—</td><td>—</td><td>${M(sum(arr,x=>x.c.driverPay))}</td>${anyDisp?`<td>${M(sum(arr,x=>x.c.disp))}</td>`:''}<td>${M(sum(arr,x=>x.c.fact))}</td><td>${M(sum(arr,x=>x.c.diesel))}</td><td class="g${prov?' prov':''}">${M(sum(arr,x=>x.c.net))}</td></tr>`; };
+    <td class="g${prov?' prov':''}">${M(c.net)}${prov?'<small>(provisional)</small>':''}</td>`}</tr>`; };
+  const tot=(arr,label,prov)=>{ const L=sum(arr,x=>x.c.lv), T=sum(arr,x=>x.c.tot); return `<tr class="tt"><td colspan="5" class="r">${label} (${arr.length})</td><td>${N(sum(arr,x=>x.c.dead))}</td><td>${N(sum(arr,x=>x.c.loaded))}</td><td>${N(T)}</td><td>${M(L)}</td><td>${rateTxt(wdRate(arr),'allRate')}</td>${DSP?'</tr>':`<td>${sum(arr,x=>x.c.gal)?sum(arr,x=>x.c.gal).toLocaleString('en-US',{maximumFractionDigits:3}):'—'}</td><td>—</td><td>—</td><td>${M(sum(arr,x=>x.c.driverPay))}</td>${anyDisp?`<td>${M(sum(arr,x=>x.c.disp))}</td>`:''}<td>${M(sum(arr,x=>x.c.fact))}</td><td>${M(sum(arr,x=>x.c.diesel))}</td><td class="g${prov?' prov':''}">${M(sum(arr,x=>x.c.net))}</td></tr>`}`; };
   const table=(arr,prov,label,empty)=>arr.length?`<div class="wd-scroll"><table class="wd-t">${head}${arr.map(x=>row(x,prov)).join('')}${tot(arr,label,prov)}</table></div>`:`<div class="wd-empty">${empty}</div>`;
   const X=D.concat(A);
   const G=sum(X,x=>x.c.lv), P=sum(X,x=>x.c.driverPay), F=sum(X,x=>x.c.fact), DP=sum(X,x=>x.c.disp), DI=sum(X,x=>x.c.diesel), NET=sum(X,x=>x.c.net);
@@ -10303,22 +10304,24 @@ function renderWeekDash(){
   const obs=[];
   X.forEach(x=>{ if(!x.c.gal && x.c.diesel===0) obs.push(`${first(x.t.driverName)} ${x.t.rc?'#'+x.t.rc:''}: sin diésel capturado todavía.`); else if(!x.c.gal) obs.push(`${first(x.t.driverName)} ${x.t.rc?'#'+x.t.rc:''}: diésel sin galones reales (no cuenta para precio/gal).`); });
   X.forEach(x=>{ if(tripOdoSuspect(x.t)) obs.push(`${first(x.t.driverName)} ${x.t.rc?'#'+x.t.rc:''}: odómetro raro, se usaron millas ZIP a ZIP.`); });
-  if(A.length) obs.push('Los viajes en ruta son provisionales: la ganancia cambia al capturar diésel y finalizar.');
+  if(A.length&&!DSP) obs.push('Los viajes en ruta son provisionales: la ganancia cambia al capturar diésel y finalizar.');
+  if(DSP) for(let i=obs.length-1;i>=0;i--){ if(/di[eé]sel|odómetro/i.test(obs[i])) obs.splice(i,1); }
   dupHidden.forEach(([a,b])=>obs.unshift(`No se contó un viaje en ruta de ${first(a.driverName)} (${a.city1||a.z1||''} → ${a.city2||a.z2||''}) porque es igual a uno ya terminado. Bórralo en Historial.`));
   findTripDuplicates(done).forEach(([a,b])=>obs.unshift(`Posible duplicado: ${first(a.driverName)} tiene dos viajes terminados ${a.city1||a.z1||''} → ${a.city2||a.z2||''} (${fmtDate(tripPickupDate(a))} y ${fmtDate(tripPickupDate(b))}). Revisa en Historial.`));
   const conc=[];
-  if(G) conc.push(`Ganancia ${A.length?'provisional':'de la semana'}: ${M(NET)} (${(NET/G*100).toFixed(1)}% de margen).`);
+  if(G&&!DSP) conc.push(`Ganancia ${A.length?'provisional':'de la semana'}: ${M(NET)} (${(NET/G*100).toFixed(1)}% de margen).`);
+  if(G&&DSP) conc.push(`Gross ${A.length?'provisional':'de la semana'}: ${M(G)} en ${X.length} carga${X.length!==1?'s':''}.`);
   if(TM) conc.push(`Millas muertas: ${N(DM)} de ${N(TM)} (${(DM/TM*100).toFixed(1)}%).`);
   if(best&&worst&&best!==worst) conc.push(`Mejor carga: ${first(best.t.driverName)} ${best.t.rc?'#'+best.t.rc:''} a ${M(best.c.rpm)}/mi; la más baja: ${first(worst.t.driverName)} ${worst.t.rc?'#'+worst.t.rc:''} a ${M(worst.c.rpm)}/mi.`);
   const now=new Date();
   const tabW=n=>{ const a=rpMonday(new Date()); a.setDate(a.getDate()+7*n); const b=new Date(a); b.setDate(b.getDate()+6); return fs(a)+' – '+fs(b); };
   const tabs=[[-1,'Semana anterior'],[0,'Semana actual'],[1,'Semana siguiente']].map(([n,l])=>`<button class="${off===n?'on':''}" onclick="wdJump(${n})"><b>${l}</b><span>${tabW(n)} · sáb – vie</span></button>`).join('');
   box.innerHTML=`
-  ${wdModeBar()}
+  ${DSP?'':wdModeBar()}
   <div class="wd-tabs">${tabs}</div>
   <div class="wd-hdr">
     <div class="wd-brand">${logo?`<img src="${logo}" alt="">`:''}<div><div class="wd-co">${rpEsc((co.name||'YENAVI FREIGHT LLC').toUpperCase())}</div><div class="wd-co2">${co.dot?'USDOT '+rpEsc(co.dot):''}</div></div></div>
-    <div class="wd-title"><div class="wd-h1">RESUMEN DE LA SEMANA</div><div class="wd-h2">Cargas, millas, combustible y ganancias</div>
+    <div class="wd-title"><div class="wd-h1">RESUMEN DE LA SEMANA</div><div class="wd-h2">${DSP?'Cargas, millas y rate':'Cargas, millas, combustible y ganancias'}</div>
       <div class="wd-nav"><span>${wkLbl.toUpperCase()} · ${fs(st)} – ${fs(en)} ${en.getFullYear()}</span></div></div>
     <div class="wd-kpi"><div class="a">${X.length} CARGA${X.length!==1?'S':''}</div><div class="b">TOTAL GROSS</div><div class="c">${M(G)}</div></div>
     <div class="wd-upd"><div>ÚLTIMA ACTUALIZACIÓN</div><b>${now.toLocaleDateString('es-US',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()} • ${now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} CT</b></div>
@@ -10330,21 +10333,21 @@ function renderWeekDash(){
   <div class="wd-tot">
     <div class="t0"><div class="bars"><i></i><i></i><i></i></div><div><b>TOTALES DE LA SEMANA</b><span>${X.length} CARGA${X.length!==1?'S':''}</span></div></div>
     <div class="t1"><span>GROSS TOTAL</span><b>${M(G)}</b></div>
-    <div class="t2"><span>PAGO CHOFERES</span><b>${M(P)}</b></div>
+    ${DSP?`<div class="t2"><span>MILLAS TOTALES</span><b>${N(TM)}</b></div><div class="t3"><span>RPM ALL-IN</span><b>${rateTxt(wdRate(X),'allRate')}</b></div>`:`<div class="t2"><span>PAGO CHOFERES</span><b>${M(P)}</b></div>
     <div class="t3"><span>FACTORING${DP?' + DISPATCHER':''}</span><b>${M(F+DP)}</b></div>
     <div class="t4"><span>DIÉSEL / OTROS</span><b>${M(DI)}</b><small>(actual asignado)</small></div>
-    <div class="t5"><span>GANANCIA YENAVI</span><b>${M(NET)}</b><small>${A.length?'(provisional)':'(final)'}</small></div>
+    <div class="t5"><span>GANANCIA YENAVI</span><b>${M(NET)}</b><small>${A.length?'(provisional)':'(final)'}</small></div>`}
   </div>
 
   <div class="wd-an">
     <div class="wd-ah">ANÁLISIS DE LA SEMANA</div>
     <div class="wd-grid">
-      <div class="wd-c c1"><div class="ch">$ RENTABILIDAD GENERAL</div><table>
+      ${DSP?'':`<div class="wd-c c1"><div class="ch">$ RENTABILIDAD GENERAL</div><table>
         <tr><td>Gross total</td><td class="b">${M(G)}</td></tr>
         <tr><td>Gasto total (choferes + factoring + diésel${DP?' + dispatcher':''})</td><td class="b">${M(P+F+DI+DP)}</td></tr>
         <tr><td>Ganancia YENAVI ${A.length?'(provisional)':''}</td><td class="b gr">${M(NET)}</td></tr>
         <tr><td>Margen de ganancia</td><td class="b gr">${G?(NET/G*100).toFixed(1)+'%':'—'}</td></tr>
-        <tr><td>Ganancia por cada $1 facturado</td><td class="b gr">${G?M(NET/G):'—'}</td></tr></table></div>
+        <tr><td>Ganancia por cada $1 facturado</td><td class="b gr">${G?M(NET/G):'—'}</td></tr></table></div>`}
       <div class="wd-c c2"><div class="ch">EFICIENCIA DE CARGAS</div><table>
         <tr><td>RPM all-in promedio (${wdRate(X).used} cargas con pago)</td><td class="b">${rateTxt(wdRate(X),'allRate')}</td></tr>
         <tr><td>Mejor RPM ${best?'('+rpEsc(first(best.t.driverName))+(best.t.rc?' #'+rpEsc(best.t.rc):'')+')':''}</td><td class="b">${best?M(best.c.rpm):'—'}</td></tr>
@@ -10360,9 +10363,9 @@ function renderWeekDash(){
         ${dRow('Millas muertas',a=>sum(a,x=>x.c.dead),N)}
         ${dRow('RPM all-in promedio',a=>wdRate(a).allRate,v=>v==null?'—':M(v))}
         ${dRow('Rate millas cargadas',a=>wdRate(a).loadedRate,v=>v==null?'—':M(v))}
-        ${dRow('Pago chofer',a=>sum(a,x=>x.c.driverPay),M,true)}
-        ${dRow('Diésel asignado',a=>sum(a,x=>x.c.diesel),M,true)}
-        ${dRow('Ganancia YENAVI',a=>sum(a,x=>x.c.net),M,true)}</table>`:'<div class="wd-empty">Sin cargas.</div>'}</div>
+        ${DSP?'':dRow('Pago chofer',a=>sum(a,x=>x.c.driverPay),M,true)}
+        ${DSP?'':dRow('Diésel asignado',a=>sum(a,x=>x.c.diesel),M,true)}
+        ${DSP?'':dRow('Ganancia YENAVI',a=>sum(a,x=>x.c.net),M,true)}</table>`:'<div class="wd-empty">Sin cargas.</div>'}</div>
       <div class="wd-c c4"><div class="ch">SEMÁFORO DE CARGAS</div>${X.length?`<table class="sem"><tr><th># Carga</th><th>RPM all-in</th><th colspan="2">Evaluación</th></tr>${X.map(x=>{const s=sem(x.c.rpm);return `<tr><td>${x.t.rc?'#'+rpEsc(x.t.rc):rpEsc(first(x.t.driverName))}</td><td>${x.c.rpm!=null?M(x.c.rpm):'—'}</td><td><span class="dot ${s[0]}"></span></td><td>${s[1]}</td></tr>`;}).join('')}</table>`:'<div class="wd-empty">Sin cargas.</div>'}</div>
       <div class="wd-c c5"><div class="ch">RESUMEN OPERATIVO</div><table>
         <tr><td>Cargas completadas</td><td class="b">${D.length}</td></tr>
@@ -19592,7 +19595,7 @@ const DRIVER_SIDEBAR_ITEMS = [
 
 // ===== BARRA DE ABAJO (celular): lo más usado a un toque, y "Menú" abre el menú completo =====
 function bottomNavItems(role){
-  if(role==='dispatch') return DISPATCH_MENU.filter(x=>['dhome','new','entransito','log'].includes(x.id));
+  if(role==='dispatch') return DISPATCH_MENU.filter(x=>['dashboard','new','entransito','log'].includes(x.id));
   if(ETA_APP) return ETA_APP_MENU;
   if(role==='contador') return CT_MENU;
   return role==='admin'
@@ -19640,7 +19643,7 @@ function buildSidebar(role){
 }
 
 function sidebarNav(id){
-  if(currentUser&&etaOnlyMode()&&!etaPagesFor().includes(id)) id=isDispatch()?'dhome':'eta';
+  if(currentUser&&etaOnlyMode()&&!etaPagesFor().includes(id)) id=isDispatch()?'dashboard':'eta';
   if(isContador()&&!CT_PAGES.includes(id)) id='contabilidad';
   _currentSidebarId = id;
   try{ markBottomNav(id); window.scrollTo(0,0); }catch(e){}
@@ -20854,7 +20857,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-30c';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-11-30d';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

@@ -9364,7 +9364,9 @@ function mkAgg(list,keyFn){
     const a=g[k], d=tripDistance(t).mi, dm=tripDeadMiles(t)||0, lv=parseFloat(t.loadVal)||0;
     a.loads++; a.load+=lv; a.net+=parseFloat(t.net)||0; if(t.payStatus==='paid') a.paid++;
     if(d>0){ a.miles+=d+dm; a.loaded=(a.loaded||0)+d; a.dead=(a.dead||0)+dm; a.loadM+=lv; } });
-  Object.values(g).forEach(a=>{ a.rate=a.miles>0?a.loadM/a.miles:null; a.avg=a.loads?a.load/a.loads:0; a.avgNet=a.loads?a.net/a.loads:0; a.paidPct=a.loads?a.paid/a.loads:0; });
+  // Dispatch: rate solo con millas cargadas (sin millas muertas). Admin: millas totales (cargadas + muertas).
+  const _loadedOnly=(typeof isDispatch==='function')&&isDispatch();
+  Object.values(g).forEach(a=>{ const den=_loadedOnly?(a.loaded||0):a.miles; a.rate=den>0?a.loadM/den:null; a.avg=a.loads?a.load/a.loads:0; a.avgNet=a.loads?a.net/a.loads:0; a.paidPct=a.loads?a.paid/a.loads:0; });
   return Object.values(g);
 }
 // ===== "SIN BROKER": si en el campo de dispatcher quedó el broker (TQL, Robinson...), ese es el broker =====

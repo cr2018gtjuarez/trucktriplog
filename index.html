@@ -1715,11 +1715,13 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
             <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Carga (loaded)</div>
             <div id="at-loaded-preview" style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:14px;text-align:center;font-size:12px;color:var(--text3);">Sin subir</div>
             <input type="file" id="at-loaded-file" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="adminTripDocUpload(this,'loaded','transit')"/><label for="at-loaded-file" class="btn-sm" data-at-up="loaded" style="display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:6px;background:#ECFDF5;border:1.5px dashed #10B981;color:#047857;font-weight:700;cursor:pointer;">📎 Subir</label>
+            <div id="at-loaded-more" data-no-tr></div>
           </div>
           <div>
             <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Descarga (unloaded)</div>
             <div id="at-unloaded-preview" style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:14px;text-align:center;font-size:12px;color:var(--text3);">Sin subir</div>
             <input type="file" id="at-unloaded-file" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="adminTripDocUpload(this,'unloaded','transit')"/><label for="at-unloaded-file" class="btn-sm" data-at-up="unloaded" style="display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:6px;background:#ECFDF5;border:1.5px dashed #10B981;color:#047857;font-weight:700;cursor:pointer;">📎 Subir</label>
+            <div id="at-unloaded-more" data-no-tr></div>
           </div>
           <div>
             <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">BOL (pickup)</div>
@@ -1759,6 +1761,7 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
         <input type="file" id="at-rcs-input" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="rcUploadLater(this,'rcsigned','transit')"/>
         <label for="at-rcs-input" class="btn-sm" style="display:block;width:100%;box-sizing:border-box;text-align:center;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);cursor:pointer;margin-top:10px;">✍️ <span id="at-rcs-label">Subir RC firmado / final</span></label>
         <div id="at-rcs-preview" data-no-tr style="font-size:12px;color:var(--text3);"></div>
+        <div id="at-rc-more" data-no-tr style="margin-top:10px;"></div>
       </div>
 
 
@@ -4009,13 +4012,16 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
         <label for="add-diesel-cam" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1.5px dashed var(--border3);border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);background:var(--bg3);">📷 Cámara</label>
         <input type="file" id="add-diesel-cam" accept="image/*" capture="environment" onchange="handleAddDieselImg(this)" style="display:none;"/>
         <label for="add-diesel-gal-img" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1.5px dashed var(--border3);border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);background:var(--bg3);">🖼️ Galería</label>
-        <input type="file" id="add-diesel-gal-img" accept="image/*" onchange="handleAddDieselImg(this)" style="display:none;"/>
+        <input type="file" id="add-diesel-gal-img" accept="image/*" multiple onchange="handleAddDieselImg(this)" style="display:none;"/>
       </div>
       <div id="add-diesel-img-preview" style="display:none;margin-top:8px;">
         <img id="add-diesel-img-thumb" style="max-width:100%;max-height:140px;border-radius:8px;border:1px solid var(--border2);display:block;"/>
         <button onclick="removeAddDieselImg()" style="margin-top:4px;font-size:11px;color:var(--red);background:none;border:none;cursor:pointer;font-family:inherit;">✕ Quitar foto</button>
       </div>
     </div>
+
+    <!-- Fotos extra (solo admin): tablero, bomba y otras fotos (varias a la vez) -->
+    <div id="add-diesel-extra" style="margin-bottom:14px;"></div>
 
     <div class="modal-actions">
       <button class="btn-modal-cancel" onclick="closeAddDieselModal()">Cancelar</button>
@@ -4248,6 +4254,7 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
         <label for="edit-rcs-file" class="btn-sm" style="flex:1;text-align:center;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);cursor:pointer;">✍️ Subir RC firmado</label>
       </div>
       <div id="edit-rc-status" class="hint" style="margin-top:6px;"></div>
+      <div id="edit-rc-more" data-no-tr style="margin-top:8px;"></div>
     </div>
 
     <!-- BOL, POD y fotos (el admin también puede subirlos) -->
@@ -4260,6 +4267,8 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
         <input type="file" id="edit-unloaded-file" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="adminTripDocUpload(this,'unloaded','edit')"/><label for="edit-unloaded-file" class="btn-sm" style="text-align:center;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-weight:700;cursor:pointer;">🚚 Foto de descarga</label>
       </div>
       <div id="edit-docs-status" class="hint" style="margin-top:6px;"></div>
+      <div id="edit-loaded-more" data-no-tr style="margin-top:8px;"></div>
+      <div id="edit-unloaded-more" data-no-tr style="margin-top:8px;"></div>
     </div>
 
     <!-- Load Value -->
@@ -8044,8 +8053,9 @@ async function rcUploadLater(input, kind, where){
 // ===== El ADMIN sube BOL, POD y fotos de carga/descarga (desde En Tránsito o desde Editar) =====
 function renderEditDocsStatus(t){
   const el=document.getElementById('edit-docs-status'); if(!el||!t) return; el.setAttribute('data-no-tr','');
-  const a=(k,txt)=>{ const l=t[k+'DriveLink']; return l?`<a href="${l}" target="_blank" style="color:var(--accent);font-weight:700;">✔ ${txt}</a>`:(t[k+'DriveStatus']==='pending'?`<span style="color:#B45309;">📤 ${txt}: ${TR('pendiente','pending')}</span>`:`<span style="color:var(--text3);">${txt}: ${TR('falta','missing')}</span>`); };
+  const a=(k,txt)=>{ const l=t[k+'DriveLink']; return l?`<a href="${l}" target="_blank" style="color:var(--accent);font-weight:700;">✔ ${txt}</a>${tripDocDelBtn(k,'edit',true)}`:(t[k+'DriveStatus']==='pending'?`<span style="color:#B45309;">📤 ${txt}: ${TR('pendiente','pending')}</span>`:`<span style="color:var(--text3);">${txt}: ${TR('falta','missing')}</span>`); };
   el.innerHTML=[a('bol','BOL'),a('pod','POD'),a('loaded',TR('Carga','Loaded')),a('unloaded',TR('Descarga','Unloaded'))].join(' &nbsp;·&nbsp; ');
+  try{ renderTripMore(t,'edit'); }catch(e){ console.warn('renderTripMore',e); }
 }
 async function adminTripDocUpload(input, kind, where){
   if(!driveTokenValid()){ try{ window._driveWarm=getGoogleDriveToken(); window._driveWarm.catch(()=>{}); }catch(e){} }
@@ -8071,12 +8081,104 @@ async function adminTripDocUpload(input, kind, where){
 function renderEditRcStatus(t){
   const el=document.getElementById('edit-rc-status'); if(!el||!t) return; el.setAttribute('data-no-tr','');
   const a=(lnk,txt)=>lnk?`<a href="${lnk}" target="_blank" style="color:var(--accent);font-weight:700;">${txt}</a>`:`<span style="color:#B45309;">${txt}: ${TR('falta','missing')}</span>`;
-  el.innerHTML=a(t.rcDriveLink,'📄 RC')+' &nbsp;·&nbsp; '+a(t.rcSignedDriveLink,'✍️ '+TR('RC firmado','Signed RC'));
+  el.innerHTML=a(t.rcDriveLink,'📄 RC')+(t.rcDriveLink?tripDocDelBtn('rc','edit',true):'')+' &nbsp;·&nbsp; '+a(t.rcSignedDriveLink,'✍️ '+TR('RC firmado','Signed RC'))+(t.rcSignedDriveLink?tripDocDelBtn('rcsigned','edit',true):'');
+  try{ renderTripMore(t,'edit'); }catch(e){ console.warn('renderTripMore',e); }
+}
+
+// ===== QUITAR la foto/documento principal del viaje (solo admin): carga, descarga, BOL, POD, RC y RC firmado =====
+// Se quita de la app; el archivo sigue en la carpeta del viaje en Google Drive por si se necesita.
+const TRIP_DOC_NAMES={loaded:'foto de carga',unloaded:'foto de descarga',bol:'BOL',pod:'POD',rc:'RC',rcsigned:'RC firmado'};
+function tripDocDelBtn(kind,where,small){
+  if(!(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='admin')) return '';
+  return small?`<button type="button" title="Quitar" onclick="tripDocDelete('${kind}','${where}')" style="margin-left:4px;font-size:11px;color:var(--red);background:none;border:none;cursor:pointer;font-family:inherit;padding:0 2px;">✕</button>`
+    :`<div style="margin-top:4px;"><button type="button" onclick="tripDocDelete('${kind}','${where}')" style="font-size:11px;font-weight:700;padding:2px 10px;border-radius:7px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;cursor:pointer;font-family:inherit;">🗑️ ${TR('Quitar','Remove')}</button></div>`;
+}
+async function tripDocDelete(kind,where){
+  if(!(currentUser&&currentUser.role==='admin')) return;
+  const tripId=where==='edit'?document.getElementById('edit-trip-id')?.value:(_adminActiveTrip&&_adminActiveTrip.id);
+  if(!tripId) return;
+  const name=TRIP_DOC_NAMES[kind]||kind;
+  if(!confirm('¿Quitar '+(kind==='rc'||kind==='rcsigned'||kind==='bol'||kind==='pod'?'el ':'la ')+name+' de este viaje?\n\nSe quita de la app. El archivo sigue guardado en Google Drive por si lo necesitas.')) return;
+  const p=window._tripWriteChain.then(async()=>{
+    const T=loadTrips(); const i=T.findIndex(x=>String(x.id)===String(tripId)); if(i<0) return null;
+    const t={...T[i]};
+    const pre=kind==='rcsigned'?'rcSigned':kind;
+    ['DriveFileId','DriveLink','DriveThumb','DriveStatus','Image','UploadedAt'].forEach(f=>delete t[pre+f]);
+    if(kind==='bol'||kind==='pod'){ ['Approved','Rejected','RejectionNote','Checklist','UploadedBy'].forEach(f=>delete t[kind+f]); }
+    t[pre+'Deleted']=new Date().toISOString();
+    T[i]=t; await storeTrips(T);
+    try{ if(_adminActiveTrip&&String(_adminActiveTrip.id)===String(tripId)) _adminActiveTrip=t; }catch(e){}
+    return t;
+  }); window._tripWriteChain=p.catch(()=>{});
+  let t2=null; try{ t2=await p; }catch(e){ alert('No se pudo quitar: '+(e.message||e)); return; }
+  // Si había una subida pendiente de ese mismo documento en este aparato, se cancela para que no vuelva a aparecer
+  try{ upqLoad().filter(it=>String(it.tripId)===String(tripId)&&it.kind===kind).forEach(it=>upqRemove(it.qid)); }catch(e){}
+  if(!t2) return;
+  if(where==='edit'){ try{ renderEditDocsStatus(t2); renderEditRcStatus(t2); }catch(e){} }
+  else { try{ openTripDetail(Number(tripId)); }catch(e){} }
+}
+
+// ===== VARIAS FOTOS: carga (loaded), descarga (unloaded) y RC (administrador) =====
+// La foto/documento principal sigue en su lugar (loadedDrive*, unloadedDrive*, rcDrive*).
+// Las demás se guardan en t.morePhotos[kind] = [{id, link, thumb, at}] y se suben a la carpeta del viaje en Drive.
+const TRIP_MORE_KINDS={loaded:{es:'Carga',en:'Loaded',btn:'➕ Más fotos de carga'},unloaded:{es:'Descarga',en:'Unloaded',btn:'➕ Más fotos de descarga'},rc:{es:'RC',en:'RC',btn:'➕ Más imágenes del RC'}};
+function tripMoreHTML(t,kind,where){
+  const K=TRIP_MORE_KINDS[kind]; if(!K||!t) return '';
+  const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isAdm=!!(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='admin');
+  const list=((t.morePhotos||{})[kind]||[]);
+  const cards=list.map((p,i)=>{ const lk=p.link||p.thumb||'';
+    const pic=p.thumb?'<img src="'+esc(p.thumb)+'" alt="'+esc(K.es)+'" style="width:64px;height:64px;object-fit:cover;border-radius:7px;border:1px solid var(--border2);cursor:pointer;background:#E5E7EB;" onclick="window.open(\''+esc(lk)+'\',\'_blank\')"/>'
+      :'<a href="'+esc(lk)+'" target="_blank" style="display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:7px;border:1px solid var(--border2);background:var(--bg3);font-size:11px;font-weight:700;color:var(--accent);text-decoration:none;">📄 PDF</a>';
+    return '<div style="text-align:center;width:70px;">'+pic+(isAdm?'<button type="button" onclick="tripMoreDelete('+t.id+',\''+kind+'\','+i+',\''+where+'\')" style="font-size:10px;color:var(--red);background:none;border:none;cursor:pointer;font-family:inherit;padding:2px 0;">✕ Quitar</button>':'')+'</div>'; }).join('');
+  const busy=(window._tripMoreBusy||{})[t.id+'_'+kind];
+  const up=isAdm?'<label class="btn-sm" style="display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:6px;background:var(--bg3);border:1.5px dashed var(--border3);color:var(--text2);font-weight:700;cursor:pointer;">'+K.btn+'<input type="file" accept="image/*'+(kind==='rc'?',application/pdf':'')+'" multiple style="display:none" onchange="tripMoreUpload(this,\''+kind+'\',\''+where+'\')"/></label>':'';
+  const head=list.length?'<div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-top:8px;">'+TR('Más fotos','More photos')+' ('+list.length+')</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">'+cards+'</div>':'';
+  return (where==='edit'?'<div style="font-size:11px;font-weight:700;color:var(--text2);">'+K.es+'</div>':'')+head+(busy?'<div style="font-size:11px;color:var(--text3);margin-top:4px;">☁️ '+TR('Subiendo','Uploading')+' '+busy+'…</div>':'')+up;
+}
+function renderTripMore(t,where){
+  if(!t) return;
+  Object.keys(TRIP_MORE_KINDS).forEach(k=>{ const el=document.getElementById((where==='edit'?'edit-':'at-')+k+'-more'); if(el) el.innerHTML=tripMoreHTML(t,k,where); });
+}
+async function tripMoreUpload(input,kind,where){
+  if(!(currentUser&&currentUser.role==='admin')) return;
+  const files=[...(input.files||[])]; input.value=''; if(!files.length) return;
+  if(!driveTokenValid()){ try{ window._driveWarm=getGoogleDriveToken(); window._driveWarm.catch(()=>{}); }catch(e){} }
+  const tripId=where==='edit'?document.getElementById('edit-trip-id')?.value:(_adminActiveTrip&&_adminActiveTrip.id);
+  const trip=loadTrips().find(x=>String(x.id)===String(tripId));
+  if(!trip){ alert(TR('No hay un viaje abierto.','No trip is open.')); return; }
+  window._tripMoreBusy=window._tripMoreBusy||{}; const bk=trip.id+'_'+kind;
+  const refresh=()=>{ const t2=loadTrips().find(x=>String(x.id)===String(trip.id)); if(t2) renderTripMore(t2,where); };
+  let fails=0;
+  for(let i=0;i<files.length;i++){
+    window._tripMoreBusy[bk]=(i+1)+'/'+files.length; refresh();
+    let dataUrl; try{ dataUrl=await shrinkDataUrl(await fileToDataUrl0(files[i]),1600,0.8); }catch(e){ fails++; continue; }
+    const item={tripId:trip.id, kind:'more', docKind:kind, dataUrl}; item.qid=upqAdd(item);
+    try{
+      if(window._driveWarm){ try{ await window._driveWarm; }catch(e){} window._driveWarm=null; }
+      const res=await uploadPhotoToDrive(trip, kind+'_mas', dataUrl);
+      await applyUpload(item,res); upqRemove(item.qid);
+    }catch(e){ console.warn('tripMoreUpload',e); fails++; try{ await markPending(item); }catch(_){} }
+  }
+  delete window._tripMoreBusy[bk]; refresh();
+  if(fails) alert(TR('No se pudieron subir ','Could not upload ')+fails+TR(' foto(s) ahora. Quedaron guardadas en este aparato: toca "Subir ahora" para mandarlas a Drive.',' photo(s) now. They are saved on this device: tap "Upload now" to send them to Drive.'));
+}
+async function tripMoreDelete(tripId,kind,i,where){
+  if(!(currentUser&&currentUser.role==='admin')) return;
+  if(!confirm(TR('¿Quitar esta foto?\n\nSe quita de la app. El archivo sigue guardado en Google Drive por si lo necesitas.','Remove this photo?\n\nIt is removed from the app. The file stays in Google Drive.'))) return;
+  const p=window._tripWriteChain.then(async()=>{
+    const T=loadTrips(); const idx=T.findIndex(x=>String(x.id)===String(tripId)); if(idx<0) return;
+    const mp={...(T[idx].morePhotos||{})}; mp[kind]=(mp[kind]||[]).filter((_,j)=>j!==i);
+    T[idx]={...T[idx],morePhotos:mp}; await storeTrips(T);
+    try{ if(_adminActiveTrip&&String(_adminActiveTrip.id)===String(tripId)) _adminActiveTrip=T[idx]; }catch(e){}
+  }); window._tripWriteChain=p.catch(()=>{});
+  try{ await p; }catch(e){ alert('No se pudo quitar: '+(e.message||e)); }
+  const t2=loadTrips().find(x=>String(x.id)===String(tripId)); if(t2) renderTripMore(t2,where);
 }
 // Historial: ver el RC del viaje (admin y Dispatch, solo ver)
 function logRcHTML(t){
   const a=(lnk,txt)=>lnk?`<a href="${lnk}" target="_blank" rel="noopener" style="display:inline-block;padding:6px 12px;border-radius:8px;background:var(--bg3);border:1.5px solid var(--border3);color:var(--accent);font-weight:700;font-size:12px;text-decoration:none;">${txt}</a>`:'';
-  const btns=a(t.rcDriveLink,'📄 '+TR('Ver RC','View RC'))+' '+a(t.rcSignedDriveLink,'✍️ '+TR('Ver RC firmado','View signed RC'));
+  const btns=a(t.rcDriveLink,'📄 '+TR('Ver RC','View RC'))+' '+a(t.rcSignedDriveLink,'✍️ '+TR('Ver RC firmado','View signed RC'))+' '+(((t.morePhotos||{}).rc)||[]).map((p,i)=>a(p.link,'📄 RC '+(i+2))).join(' ');
   return `<div class="log-rc" data-no-tr style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;"><span style="font-size:12px;font-weight:700;color:var(--text2);">Rate Confirmation${t.rc?' #'+t.rc:''}:</span>${btns.trim()||'<span style="font-size:12px;color:#B45309;font-weight:700;">⚠️ '+TR('Sin RC subido','No RC uploaded')+'</span>'}</div>`;
 }
 function rcMissingTag(t){ return t.rcDriveLink?'':'<span data-no-tr style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:#FEF3C7;color:#92400E;font-size:10px;font-weight:800;vertical-align:middle;">⚠️ '+TR('Falta RC','No RC')+'</span>'; }
@@ -8624,7 +8726,7 @@ function openTripDetail(tripId){
       const actionsEl = document.getElementById('at-'+kind+'-actions');
       if(actionsEl) actionsEl.style.display = (driveThumb && !t[kind+'Approved']) ? 'block' : 'none';
     }
-    if(prev) prev.innerHTML = (driveThumb ? '<img src="'+driveThumb+'" style="max-height:110px;border-radius:6px;cursor:pointer;" onclick="window.open(\''+driveLink+'\',\'_blank\')" />' : 'Sin subir') + driveBadge;
+    if(prev) prev.innerHTML = (driveThumb ? '<img src="'+driveThumb+'" style="max-height:110px;border-radius:6px;cursor:pointer;" onclick="window.open(\''+driveLink+'\',\'_blank\')" />' : 'Sin subir') + driveBadge + ((driveLink||driveThumb)?tripDocDelBtn(kind,'transit'):'');
     { const lb=document.querySelector('[data-at-up="'+kind+'"]'); if(lb) lb.textContent=driveLink?'📎 '+TR('Cambiar','Replace'):'📎 '+TR('Subir','Upload'); }
   });
 
@@ -8634,11 +8736,12 @@ function openTripDetail(tripId){
   const rcLabel = document.getElementById('at-rc-label');
   if(rcLabel) rcLabel.textContent = rcLink ? '✔ RC subido — cambiar' : 'Subir documento del RC';
   if(rcPrev) rcPrev.innerHTML = rcLink
-    ? (rcThumb ? '<img src="'+rcThumb+'" style="max-height:110px;border-radius:6px;cursor:pointer;" onclick="window.open(\''+rcLink+'\',\'_blank\')" />' : '')+'<div style="margin-top:4px;"><a href="'+rcLink+'" target="_blank" style="font-size:12px;color:var(--green);font-weight:700;text-decoration:none;">☁️ Ver RC en Drive</a></div>'
+    ? (rcThumb ? '<img src="'+rcThumb+'" style="max-height:110px;border-radius:6px;cursor:pointer;" onclick="window.open(\''+rcLink+'\',\'_blank\')" />' : '')+'<div style="margin-top:4px;"><a href="'+rcLink+'" target="_blank" style="font-size:12px;color:var(--green);font-weight:700;text-decoration:none;">☁️ Ver RC en Drive</a></div>'+tripDocDelBtn('rc','transit')
     : 'Sin subir';
 
   { const sl=document.getElementById('at-rcs-label'); if(sl) sl.textContent=t.rcSignedDriveLink?TR('✔ RC firmado subido — cambiar','✔ Signed RC uploaded — change'):TR('Subir RC firmado / final','Upload signed / final RC');
-    const sp=document.getElementById('at-rcs-preview'); if(sp) sp.innerHTML=t.rcSignedDriveLink?'<a href="'+t.rcSignedDriveLink+'" target="_blank" style="font-size:12px;color:var(--accent);font-weight:700;">'+TR('Ver RC firmado','View signed RC')+'</a>':''; }
+    const sp=document.getElementById('at-rcs-preview'); if(sp) sp.innerHTML=t.rcSignedDriveLink?'<a href="'+t.rcSignedDriveLink+'" target="_blank" style="font-size:12px;color:var(--accent);font-weight:700;">'+TR('Ver RC firmado','View signed RC')+'</a>'+tripDocDelBtn('rcsigned','transit'):''; }
+  try{ renderTripMore(t,'transit'); }catch(e){ console.warn('renderTripMore',e); }
   // GPS / ETA en tiempo real
   startAdminTripGpsPanel(t);
 }
@@ -11109,6 +11212,8 @@ function openAddDieselModal(tripId){
   document.getElementById('add-diesel-cam').value = '';
   document.getElementById('add-diesel-gal-img').value = '';
   _addDieselImgData = null;
+  _addDieselExtra = {dash:null, pump:null, more:[]};
+  renderAddDieselExtra();
   setFuelType('diesel');
   document.getElementById('add-diesel-modal').classList.add('open');
 }
@@ -11141,6 +11246,11 @@ function calcAddDiesel(){
 
 function handleAddDieselImg(input){
   if(!input.files||!input.files[0]) return;
+  // Si el administrador escoge varias fotos en la galería: la primera es el recibo y las demás van a "Otras fotos"
+  if(input.files.length>1 && isAdminUser()){
+    const rest=[...input.files].slice(1);
+    Promise.all(rest.map(fileToDataUrl0)).then(urls=>{ _addDieselExtra.more.push(...urls); renderAddDieselExtra(); }).catch(()=>{});
+  }
   const reader = new FileReader();
   reader.onload = e=>{
     _addDieselImgData = e.target.result;
@@ -11210,8 +11320,108 @@ async function saveAddDiesel(){
     _adminActiveTrip = {..._adminActiveTrip, fuelLoads, totalGal, totalCost};
   }
 
+  // Fotos extra del administrador (tablero, bomba y otras): se suben después de guardar la carga
+  const ex=_addDieselExtra; _addDieselExtra={dash:null,pump:null,more:[]};
+  const jobs=[]; if(ex.dash) jobs.push(['dash',ex.dash]); if(ex.pump) jobs.push(['pump',ex.pump]); (ex.more||[]).forEach(u=>jobs.push(['extra',u]));
+
   closeAddDieselModal();
   renderLog();
+  if(jobs.length){
+    for(const [slot,url] of jobs){ try{ await fuelLoadAddPhoto(tripId, newLoad.loadId, slot, url); }catch(e){ console.warn('foto extra diésel',e); } }
+    try{ renderLog(); }catch(e){}
+  }
+}
+
+// ===== VARIAS FOTOS POR CARGA DE DIÉSEL (administrador) =====
+// Cada carga tiene: recibo (driveFileId), tablero (dash*), bomba (pump*) y una lista de otras fotos (extraPhotos).
+let _addDieselExtra = {dash:null, pump:null, more:[]};
+function isAdminUser(){ return !!(typeof currentUser!=='undefined' && currentUser && currentUser.role==='admin'); }
+function renderAddDieselExtra(){
+  const box=document.getElementById('add-diesel-extra'); if(!box) return;
+  if(!isAdminUser()){ box.innerHTML=''; box.style.display='none'; return; }
+  box.style.display='block';
+  const ex=_addDieselExtra;
+  const btn='padding:7px 10px;border:1.5px solid var(--border3);border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;background:var(--bg2,#fff);';
+  const slot=(k,ico,name)=>{ const u=ex[k];
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;border:1.5px '+(u?'solid #16A34A':'dashed var(--border3)')+';border-radius:10px;background:var(--bg3);">'+
+      (u?'<img src="'+u+'" style="width:46px;height:46px;object-fit:cover;border-radius:6px;"/>':'<span style="font-size:22px;width:46px;text-align:center;">'+ico+'</span>')+
+      '<div style="flex:1;font-size:13px;font-weight:700;color:var(--text);">'+name+'<div style="font-size:11px;font-weight:600;color:'+(u?'#16A34A':'var(--text3)')+';">'+(u?'✓ Agregada':'Opcional')+'</div></div>'+
+      (u?'<button type="button" class="btn-sm btn-red-sm" onclick="addDieselExtraRemove(\''+k+'\')" style="font-size:11px;">Quitar</button>'
+        :'<label style="'+btn+'">📷<input type="file" accept="image/*" capture="environment" style="display:none" onchange="addDieselExtraPick(\''+k+'\',this)"/></label><label style="'+btn+'">🖼️<input type="file" accept="image/*" style="display:none" onchange="addDieselExtraPick(\''+k+'\',this)"/></label>')+
+    '</div>'; };
+  const more=(ex.more||[]).map((u,i)=>'<div style="text-align:center;width:64px;"><img src="'+u+'" style="width:58px;height:58px;object-fit:cover;border-radius:6px;border:1px solid var(--border2);"/><button type="button" onclick="addDieselExtraRemove(\'more\','+i+')" style="font-size:10px;color:var(--red);background:none;border:none;cursor:pointer;font-family:inherit;">✕ Quitar</button></div>').join('');
+  box.innerHTML='<div style="font-size:11px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">📸 Más fotos (tablero, bomba y otras)</div>'+
+    slot('dash','📟','Tablero con millaje')+slot('pump','⛽','Pantalla de la bomba')+
+    '<div style="padding:8px 10px;border:1.5px dashed var(--border3);border-radius:10px;background:var(--bg3);">'+
+      '<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:22px;width:46px;text-align:center;">🖼️</span>'+
+      '<div style="flex:1;font-size:13px;font-weight:700;color:var(--text);">Otras fotos<div style="font-size:11px;font-weight:600;color:var(--text3);">'+((ex.more||[]).length?(ex.more.length+' agregada(s)'):'Puedes escoger varias a la vez')+'</div></div>'+
+      '<label style="'+btn+'">📷<input type="file" accept="image/*" capture="environment" style="display:none" onchange="addDieselExtraPick(\'more\',this)"/></label>'+
+      '<label style="'+btn+'">➕ Varias<input type="file" accept="image/*" multiple style="display:none" onchange="addDieselExtraPick(\'more\',this)"/></label></div>'+
+      (more?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">'+more+'</div>':'')+
+    '</div>';
+}
+async function addDieselExtraPick(k,input){
+  if(!input.files||!input.files.length) return;
+  const files=[...input.files]; input.value='';
+  const urls=await Promise.all(files.map(fileToDataUrl0));
+  if(k==='more') _addDieselExtra.more.push(...urls); else _addDieselExtra[k]=urls[0];
+  renderAddDieselExtra();
+}
+function addDieselExtraRemove(k,i){ if(k==='more') _addDieselExtra.more.splice(i,1); else _addDieselExtra[k]=null; renderAddDieselExtra(); }
+
+// Sube una foto (tablero, bomba u otra) a una carga de diésel ya guardada. slot: 'dash' | 'pump' | 'extra'
+// Si no hay señal o permiso de Google, queda en la fila de subidas pendientes y se sube después.
+async function fuelLoadAddPhoto(tripId, loadId, slot, dataUrl){
+  const trip=loadTrips().find(t=>String(t.id)===String(tripId)); if(!trip) throw new Error('Viaje no encontrado');
+  if(!(trip.fuelLoads||[]).some(l=>String(l.loadId)===String(loadId))) throw new Error('Primero guarda la carga de diésel');
+  const img=await shrinkDataUrl(dataUrl,1600,0.75);
+  const kind='diesel'+slot;
+  const item={tripId:trip.id, kind, loadId, dataUrl:img};
+  const qid=upqAdd(item); item.qid=qid;
+  try{
+    const res=await uploadPhotoToDrive(trip, kind, img);
+    const ok=await applyUpload(item, res);
+    upqRemove(qid);
+    return ok;
+  }catch(e){ console.warn('foto diésel a Drive',e); try{ await markPending(item); }catch(_){} return false; }
+}
+// Detalle del viaje (admin): subir tablero, bomba u otras fotos a una carga que ya existe
+async function fuelBlockAddPhoto(n,slot,input){
+  if(!isAdminUser()||!input.files||!input.files.length) return;
+  const files=[...input.files]; input.value='';
+  const fl=fuelMeta[n]||{}; const tripId=_adminActiveTrip&&_adminActiveTrip.id;
+  if(!tripId||!fl.loadId){ alert('Primero guarda la carga de diésel.'); return; }
+  const tr=loadTrips().find(t=>String(t.id)===String(tripId));
+  if(!tr||!(tr.fuelLoads||[]).some(l=>String(l.loadId)===String(fl.loadId))){ alert('Primero guarda la carga de diésel (botón "Guardar cambios") y luego sube las fotos.'); return; }
+  const box=document.getElementById('fx-'+n); if(box) box.insertAdjacentHTML('beforeend','<div class="fx-up" style="font-size:11px;color:var(--text3);margin-top:4px;">☁️ Subiendo '+files.length+' foto(s)…</div>');
+  for(const f of (slot==='extra'?files:files.slice(0,1))){
+    try{ const u=await fileToDataUrl0(f); await fuelLoadAddPhoto(tripId, fl.loadId, slot, u); }catch(e){ alert('No se pudo subir la foto: '+(e.message||e)); }
+  }
+  // Pasar al bloque lo que quedó guardado en el viaje
+  const T=loadTrips().find(t=>String(t.id)===String(tripId)); const L=T&&(T.fuelLoads||[]).find(l=>String(l.loadId)===String(fl.loadId));
+  if(L){ ['dash','pump'].forEach(k=>['DriveFileId','DriveLink','DriveThumb','Status','Deleted'].forEach(s=>{ if(L[k+s]!==undefined) fuelMeta[n][k+s]=L[k+s]; else delete fuelMeta[n][k+s]; })); fuelMeta[n].extraPhotos=L.extraPhotos||[]; }
+  if(box) box.innerHTML=fuelExtraAdminHtml(n);
+}
+async function fuelExtraPhotoDelete(n,ei){
+  if(!isAdminUser()) return;
+  const fl=fuelMeta[n]; if(!fl) return;
+  if(!confirm('¿Quitar esta foto de la carga #'+n+'?\n\nSe quita de la app. El archivo sigue guardado en Google Drive por si lo necesitas.')) return;
+  const ph=(fl.extraPhotos||[])[ei]; if(!ph) return;
+  fl.extraPhotos=(fl.extraPhotos||[]).filter((_,i)=>i!==ei);
+  try{
+    const T=loadTrips(); const id=_adminActiveTrip&&_adminActiveTrip.id; const i=T.findIndex(t=>String(t.id)===String(id));
+    if(i>=0){ const L=(T[i].fuelLoads||[]).map(l=>String(l.loadId)===String(fl.loadId)?{...l,extraPhotos:(l.extraPhotos||[]).filter(p=>p.id!==ph.id)}:l); T[i]={...T[i],fuelLoads:L}; await storeTrips(T); _adminActiveTrip=T[i]; }
+  }catch(e){ alert('No se pudo quitar: '+(e.message||e)); }
+  const box=document.getElementById('fx-'+n); if(box) box.innerHTML=fuelExtraAdminHtml(n);
+}
+async function tripExtraPhotoDelete(tripId, fi, ei){
+  if(!isAdminUser()) return;
+  if(!confirm('¿Quitar esta foto de la carga #'+(fi+1)+'?\n\nSe quita de la app. El archivo sigue guardado en Google Drive por si lo necesitas.')) return;
+  const T=loadTrips(); const idx=T.findIndex(t=>String(t.id)===String(tripId)); if(idx<0) return;
+  const L=(T[idx].fuelLoads||[]).slice(); const c={...(L[fi]||{})}; c.extraPhotos=(c.extraPhotos||[]).filter((_,i)=>i!==ei);
+  L[fi]=c; T[idx]={...T[idx],fuelLoads:L};
+  try{ await storeTrips(T); }catch(e){ alert('No se pudo quitar: '+(e.message||e)); }
+  try{ renderLog(); }catch(e){}
 }
 
 // Historial: fotos de cada carga de diésel (recibo, tablero y bomba). El admin puede quitar las que no sirven
@@ -11226,6 +11436,10 @@ function fuelPhotosHist(t,fl,fi){
     return `<div style="text-align:center;width:86px;"><img src="${esc(th)}" alt="${esc(P.es)}" onclick="${open}" style="width:78px;height:78px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:pointer;background:#E5E7EB;"/>
       <div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.2;">${esc(P.es)}</div>
       ${isAdm?`<button type="button" onclick="tripPhotoDelete(${t.id},${fi},'${P.k}')" style="font-size:11px;font-weight:700;padding:2px 8px;margin-top:3px;border-radius:7px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;cursor:pointer;font-family:inherit;">Quitar</button>`:''}</div>`; }).filter(Boolean);
+  (fl.extraPhotos||[]).forEach((p,ei)=>{ if(!p.thumb&&!p.link) return;
+    cards.push(`<div style="text-align:center;width:86px;"><img src="${esc(p.thumb||'')}" alt="Otra foto" onclick="window.open('${esc(p.link||p.thumb)}','_blank')" style="width:78px;height:78px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:pointer;background:#E5E7EB;"/>
+      <div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.2;">Otra foto</div>
+      ${isAdm?`<button type="button" onclick="tripExtraPhotoDelete(${t.id},${fi},${ei})" style="font-size:11px;font-weight:700;padding:2px 8px;margin-top:3px;border-radius:7px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;cursor:pointer;font-family:inherit;">Quitar</button>`:''}</div>`); });
   const pend=FUEL_EXTRA.map(x=>{ const st=fl[x.k+'Status']; return (!fl[x.k+'DriveThumb']&&st==='pending')?'<div style="font-size:10px;color:#C2410C;">📤 '+x.es+'</div>':''; }).join('');
   if(!cards.length) return '<div style="font-size:11px;color:#ccc;margin-top:4px;">Sin fotos adjuntas</div>'+pend;
   return `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:6px;">${cards.join('')}</div>`+pend;
@@ -16137,7 +16351,7 @@ function upqAdd(item){
 // Mientras una foto se está subiendo directo, la fila no la vuelve a subir (antes se duplicaba en Drive)
 const _upqBusy={};
 function upqRemove(qid){ delete _upqBusy[qid]; upqLoad(); const had=_upq.some(x=>x.qid===qid&&x.idb); _upq=_upq.filter(x=>x.qid!==qid); delete _upqData[qid]; if(had) upqDelData(qid); upqSave(); }
-function upqLabel(k){ return ({bol:'BOL',pod:'POD',loaded:'foto de carga',unloaded:'foto de descarga',rc:'RC',rcsigned:'RC firmado',diesel:'recibo de diésel',dieseldash:'foto del Dashboard (millaje)',dieselodo:'foto del millaje',dieselpump:'foto de la bomba'})[k]||k; }
+function upqLabel(k){ return ({bol:'BOL',pod:'POD',loaded:'foto de carga',unloaded:'foto de descarga',rc:'RC',rcsigned:'RC firmado',diesel:'recibo de diésel',dieseldash:'foto del Dashboard (millaje)',dieselodo:'foto del millaje',dieselpump:'foto de la bomba',dieselextra:'otra foto de diésel',more:'foto extra del viaje'})[k]||k; }
 // Aplica el resultado de Drive al viaje
 // Se hacen de uno en uno: si llegan varias fotos al mismo tiempo, no se pisan los cambios del viaje
 let _tripWriteChain=window._tripWriteChain||Promise.resolve(); window._tripWriteChain=_tripWriteChain;
@@ -16150,15 +16364,24 @@ async function _applyUpload0(item, res){
     let hit=false; t.fuelLoads=(t.fuelLoads||[]).map(l=>{ if(String(l.loadId)===String(item.loadId)){ hit=true; return {...l,image:null,driveFileId:res.id,driveLink:res.webViewLink,driveThumb:thumb,driveStatus:'done'}; } return l; });
     if(!hit) return false;
     try{ Object.keys(fuelMeta||{}).forEach(n=>{ if(fuelMeta[n]&&String(fuelMeta[n].loadId)===String(item.loadId)){ fuelDrive[n]={id:res.id,link:res.webViewLink,thumb}; delete invoiceImages[n]; } }); }catch(e){}
+  } else if(k==='more'){
+    const dk=item.docKind; if(!TRIP_MORE_KINDS[dk]) return false;
+    const isImg=/^data:image\//.test(item.dataUrl||'')||!item.dataUrl;
+    const mp={...(t.morePhotos||{})}; const xs=(mp[dk]||[]).filter(p=>p.id!==res.id);
+    xs.push({id:res.id,link:res.webViewLink,thumb:isImg?thumb:null,at:new Date().toISOString()}); mp[dk]=xs; t.morePhotos=mp;
+  } else if(k==='dieselextra'){
+    let hit=false;
+    t.fuelLoads=(t.fuelLoads||[]).map(l=>{ if(String(l.loadId)===String(item.loadId)){ hit=true; const xs=(l.extraPhotos||[]).filter(p=>p.id!==res.id); xs.push({id:res.id,link:res.webViewLink,thumb,at:new Date().toISOString()}); return {...l,extraPhotos:xs}; } return l; });
+    if(!hit) return false;
   } else if(/^diesel(dash|odo|pump)$/.test(k)){
     const x=k.slice(6); let hit=false;
-    t.fuelLoads=(t.fuelLoads||[]).map(l=>{ if(String(l.loadId)===String(item.loadId)){ hit=true; return {...l,[x+'DriveFileId']:res.id,[x+'DriveLink']:res.webViewLink,[x+'DriveThumb']:thumb,[x+'Status']:'done'}; } return l; });
+    t.fuelLoads=(t.fuelLoads||[]).map(l=>{ if(String(l.loadId)===String(item.loadId)){ hit=true; const c={...l,[x+'DriveFileId']:res.id,[x+'DriveLink']:res.webViewLink,[x+'DriveThumb']:thumb,[x+'Status']:'done'}; delete c[x+'Deleted']; return c; } return l; });
     if(!hit) return false;
   } else if(k==='rc'||k==='rcsigned'){
     const pre=k==='rcsigned'?'rcSigned':'rc';
-    t[pre+'DriveFileId']=res.id; t[pre+'DriveLink']=res.webViewLink; t[pre+'DriveThumb']=/^data:image\//.test(item.dataUrl||'')?thumb:null; t[pre+'UploadedAt']=new Date().toISOString();
+    t[pre+'DriveFileId']=res.id; t[pre+'DriveLink']=res.webViewLink; t[pre+'DriveThumb']=/^data:image\//.test(item.dataUrl||'')?thumb:null; t[pre+'UploadedAt']=new Date().toISOString(); delete t[pre+'Deleted'];
   } else {
-    t[k+'DriveFileId']=res.id; t[k+'DriveLink']=res.webViewLink; t[k+'DriveThumb']=thumb; t[k+'DriveStatus']='done';
+    t[k+'DriveFileId']=res.id; t[k+'DriveLink']=res.webViewLink; t[k+'DriveThumb']=thumb; t[k+'DriveStatus']='done'; delete t[k+'Deleted'];
     if(k==='bol'||k==='pod'){ const byAdmin=!!(item.checklist&&item.checklist.admin); t[k+'Checklist']=item.checklist||null; t[k+'Approved']=byAdmin; t[k+'Rejected']=false; t[k+'RejectionNote']=null; if(byAdmin) t[k+'UploadedBy']='admin'; }
   }
   T[i]=t; await storeTrips(T);
@@ -16176,6 +16399,7 @@ async function _markPending0(item){
   const T=loadTrips(); const i=T.findIndex(t=>String(t.id)===String(item.tripId)); if(i<0) return;
   const t={...T[i]};
   if(item.kind==='diesel') t.fuelLoads=(t.fuelLoads||[]).map(l=>String(l.loadId)===String(item.loadId)&&l.driveStatus!=='done'?{...l,driveStatus:'pending'}:l);
+  else if(item.kind==='dieselextra'||item.kind==='more') return;
   else if(/^diesel/.test(item.kind)){ const x=item.kind.slice(6); t.fuelLoads=(t.fuelLoads||[]).map(l=>String(l.loadId)===String(item.loadId)&&l[x+'Status']!=='done'?{...l,[x+'Status']:'pending'}:l); }
   else if(item.kind!=='rc'&&item.kind!=='rcsigned') t[item.kind+'DriveStatus']='pending';
   else return;
@@ -16779,7 +17003,20 @@ function fuelExtraAdminHtml(n){
     return '<div style="text-align:center;width:84px;"><img src="'+esc(th||'')+'" alt="'+esc(x.es)+'" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:pointer;background:#E5E7EB;" onclick="window.open(\''+esc(lk)+'\',\'_blank\')"/>'
       +'<div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.2;">'+esc(x.es)+'</div>'
       +(isAdm?'<button type="button" class="btn-sm btn-red-sm fx-del" onclick="fuelExtraDelete('+n+',\''+x.k+'\')" style="padding:2px 8px;font-size:11px;margin-top:3px;">Quitar</button>':'')+'</div>'; }).filter(Boolean);
-  return parts.length?'<div class="invoice-label" style="margin-top:10px;">📸 Tablero y bomba</div><div style="display:flex;gap:10px;flex-wrap:wrap;">'+parts.join('')+'</div>':'';
+  (fl.extraPhotos||[]).forEach((p,ei)=>{ const th=p.thumb, lk=p.link||th; if(!th&&!lk) return;
+    parts.push('<div style="text-align:center;width:84px;"><img src="'+esc(th||'')+'" alt="Otra foto" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:pointer;background:#E5E7EB;" onclick="window.open(\''+esc(lk)+'\',\'_blank\')"/>'
+      +'<div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.2;">Otra foto</div>'
+      +(isAdm?'<button type="button" class="btn-sm btn-red-sm fx-del" onclick="fuelExtraPhotoDelete('+n+','+ei+')" style="padding:2px 8px;font-size:11px;margin-top:3px;">Quitar</button>':'')+'</div>'); });
+  // Botones del administrador para subir fotos a esta carga (tablero, bomba o varias otras)
+  let up='';
+  if(isAdm){
+    const b='display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border:1.5px dashed var(--border3);border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:var(--text2);background:var(--bg3);';
+    const one=(k,lbl)=>fl[k+'DriveThumb']?'':'<label style="'+b+'">'+lbl+'<input type="file" accept="image/*" style="display:none" onchange="fuelBlockAddPhoto('+n+',\''+k+'\',this)"/></label>';
+    up='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'+one('dash','📟 Subir tablero')+one('pump','⛽ Subir bomba')
+      +'<label style="'+b+'">➕ Agregar fotos<input type="file" accept="image/*" multiple style="display:none" onchange="fuelBlockAddPhoto('+n+',\'extra\',this)"/></label></div>';
+  }
+  if(!parts.length && !up) return '';
+  return '<div class="invoice-label" style="margin-top:10px;">📸 Tablero, bomba y otras fotos</div>'+(parts.length?'<div style="display:flex;gap:10px;flex-wrap:wrap;">'+parts.join('')+'</div>':'')+up;
 }
 async function fuelExtraDelete(n,k){
   if(!currentUser||currentUser.role!=='admin') return;
@@ -20875,7 +21112,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-11-30j';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-01c';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

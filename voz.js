@@ -278,7 +278,7 @@
     busy = true; show(); hudHidden = false; var meEl = opt.again ? null : addMsg('me', aud ? '…' : q, opt); var thinking = typing(true); hud('think', aud ? T('Escuchando tu nota de voz…', 'Listening to your voice note…') : imgs.length ? T('Leyendo la captura…', 'Reading the screenshot…') : q);
     try {
       var ctx = await buildContext();
-      var body = JSON.stringify({ k: cfg.k, lang: IS_DRIVER ? 'en' : 'es', role: IS_DRIVER ? 'driver' : 'admin', user: (user() || {}).name, q: q, ctx: ctx, history: history.slice(-8), images: imgs.map(function(x){ return { media_type: x.type, data: x.data }; }), audio: aud || undefined });
+      var body = JSON.stringify({ fast: !!opt.fast, k: cfg.k, lang: IS_DRIVER ? 'en' : 'es', role: IS_DRIVER ? 'driver' : 'admin', user: (user() || {}).name, q: q, ctx: ctx, history: history.slice(-8), images: imgs.map(function(x){ return { media_type: x.type, data: x.data }; }), audio: aud || undefined });
       // si se corta la conexión ("Load failed" en iPhone / "Failed to fetch"), lo vuelve a intentar una vez solo
       var txt, lastErr;
       for (var tries = 0; tries < 2 && txt === undefined; tries++) {
@@ -290,7 +290,7 @@
       if (j.error) { if (/Clave incorrecta/i.test(j.error) && !IS_DRIVER) { localStorage.removeItem('yvoz_cfg'); cfg = null; } throw new Error(j.error); }
       var a = String(j.answer || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim() || T('No tengo respuesta.', 'No answer.');
       typing(false); addMsg('ai', a);
-      if (!IS_DRIVER && imgs.length && Array.isArray(j.docs) && j.docs.length) { try { docCards(j.docs, imgs); } catch(e){ console.warn('voz docs', e); } } history.push({ role: 'user', content: (imgs.length ? '[' + imgs.length + T(' captura(s)] ', ' screenshot(s)] ') : '') + q }, { role: 'assistant', content: a }); history = history.slice(-12);
+      if (!IS_DRIVER && imgs.length && Array.isArray(j.docs) && j.docs.length) { try { docCards(j.docs, imgs, { auto: !!opt.fast }); } catch(e){ console.warn('voz docs', e); } } history.push({ role: 'user', content: (imgs.length ? '[' + imgs.length + T(' captura(s)] ', ' screenshot(s)] ') : '') + q }, { role: 'assistant', content: a }); history = history.slice(-12);
       speak(imgs.length ? a.split(/\n/)[0] : a);
     } catch(e){
       typing(false); console.warn('voz ask', e && (e.raw || e));
@@ -394,7 +394,8 @@
     });
     try { if (typeof renderLog === 'function') renderLog(); } catch(e){}
     if (newLoad.card) learnCard(newLoad.card, trip).catch(function(){});
-    return attach(tripId, 'diesel', dataUrlOf(img), { loadId: loadId });
+    var where = await attach(tripId, 'diesel', dataUrlOf(img), { loadId: loadId });
+    return { where: where, loadId: loadId };
   }
   // RC u orden nueva: abre "Nuevo viaje" con los datos puestos y la foto como RC adjunto; el administrador revisa e inicia
   async function fillNewTrip(d, img){
@@ -434,55 +435,158 @@
     }
   }
   var KIND = { bol: 'BOL', pod: 'POD', carga: T('Foto de carga', 'Cargo photo'), rc: 'RC', orden: T('Orden', 'Order') };
-  function docCards(docs, imgs){
-    var log = $('yvoz-log'); if (!log) return;
-    loadCards().catch(function(){});
-    docs.forEach(function(d){
-      if (!d || !d.tipo) return;
-      var img = imgs[(parseInt(d.img, 10) || 1) - 1]; if (!img) return;
-      var tp = String(d.tipo).toLowerCase(); if (!/^(diesel|bol|pod|carga|rc|orden)$/.test(tp)) return;
-      var box = document.createElement('div'); box.className = 'm ai dc';
-      var head = '', warn = [], t0 = guessTrip(d), dup = null;
-      if (tp === 'diesel') {
-        var g = parseFloat(d.galones), pr = parseFloat(d.precio), tot = parseFloat(d.total);
-        head = '⛽ <b>' + esc(d.gasolinera || T('Recibo', 'Receipt')) + '</b> · ' + esc([d.ciudad, d.estado].filter(Boolean).join(', ')) + '<br>' + esc(d.fecha || '') + ' · ' + (isFinite(g) ? g + ' gal' : '') + (isFinite(pr) ? ' × $' + pr : '') + ' = <b>' + (isFinite(tot) ? money2(tot) : '—') + '</b>' + (d.tarjeta ? ' · ' + T('tarjeta', 'card') + ' ' + esc(d.tarjeta) : '');
-        if (isFinite(g) && isFinite(pr) && isFinite(tot) && Math.abs(g * pr - tot) > 0.6) warn.push(T('Galones × precio no da el total; revisa la foto.', 'Gallons × price does not match the total.'));
-        dup = fuelDup(d); if (dup) warn.push(T('Ya está guardado en: ', 'Already saved in: ') + tLabel(dup));
-        if (d.enRuta === false) warn.push(T('La gasolinera no parece quedar en la ruta del viaje.', 'The station does not seem to be on the trip route.'));
-        if (d.tarjeta && !(cards && cards[String(d.tarjeta).replace(/\D/g, '').slice(-4)])) warn.push(T('Tarjeta nueva: al guardarlo queda ligada al driver del viaje.', 'New card: it will be linked to the trip driver.'));
-      } else if (tp === 'rc' || tp === 'orden') {
-        var pk = d.pickup || {}, en = d.entrega || {};
-        head = '📑 <b>' + KIND[tp] + (d.rc ? ' #' + esc(d.rc) : '') + '</b>' + (d.broker ? ' · ' + esc(d.broker) : '') + '<br>' + esc([pk.ciudad, pk.estado, pk.zip].filter(Boolean).join(' ')) + ' → ' + esc([en.ciudad, en.estado, en.zip].filter(Boolean).join(' ')) + '<br>' + (d.pago ? '<b>' + money2(d.pago) + '</b>' : T('Sin pago en la foto', 'No pay in the photo')) + (d.driver ? ' · ' + esc(d.driver) : '');
-        if (t0 && d.pago) { var ap = parseFloat(t0.loadVal != null && t0.loadVal !== '' ? t0.loadVal : t0.rcRate); if (isFinite(ap) && Math.abs(ap - d.pago) > 1) warn.push(T('El pago en la app es ', 'App pay is ') + money2(ap) + T(' y aquí dice ', ' and here it says ') + money2(d.pago)); }
-      } else {
-        head = (tp === 'carga' ? '📦 ' : '📄 ') + '<b>' + KIND[tp] + '</b>' + (d.bol ? ' #' + esc(d.bol) : '') + (d.consignee && d.consignee.ciudad ? ' · → ' + esc(d.consignee.ciudad + (d.consignee.estado ? ', ' + d.consignee.estado : '')) : '');
-        if (d.carrier && !/yenavi/i.test(d.carrier) && !sameBroker(d.carrier, t0) && !sameBroker(d.carrier, { brokerName: d.broker })) warn.push(T('El carrier del BOL es ', 'Carrier on the BOL is ') + d.carrier + T(', no YENAVI.', ', not YENAVI.'));
-        if (tp === 'bol' && d.firmaRecibido) warn.push(T('Ya está firmado de recibido: tal vez es POD.', 'Signed by the receiver: it may be a POD.'));
-      }
-      var opts = '<option value="">' + T('— Escoge el viaje —', '— Pick the trip —') + '</option>' + candidates().slice(0, 40).map(function(t){ return '<option value="' + esc(t.id) + '"' + (t0 && String(t0.id) === String(t.id) ? ' selected' : '') + '>' + esc(tLabel(t)) + '</option>'; }).join('');
-      var newOpt = (tp === 'rc' || tp === 'orden');
-      box.innerHTML = '<div class="dh">' + head + '</div>' + (warn.length ? '<div class="dw">⚠️ ' + warn.map(esc).join('<br>⚠️ ') + '</div>' : '') +
-        '<select class="ds">' + (newOpt ? opts.replace('<option value="">' + T('— Escoge el viaje —', '— Pick the trip —') + '</option>', '<option value="__new">' + T('➕ Viaje nuevo (llenar formulario)', '➕ New trip (fill the form)') + '</option>') : opts) + '</select>' +
-        '<button type="button" class="db">' + (dup ? T('Guardar de todos modos', 'Save anyway') : T('Guardar', 'Save')) + '</button><div class="dr"></div>';
-      var sel = box.querySelector('select'), btn = box.querySelector('button'), res = box.querySelector('.dr');
-      if (newOpt && !t0) sel.value = '__new';
-      var lblB = function(){ btn.textContent = sel.value === '__new' ? T('Abrir Nuevo viaje', 'Open New trip') : (dup ? T('Guardar de todos modos', 'Save anyway') : (tp === 'diesel' ? T('Guardar en el viaje', 'Save to trip') : T('Subir al viaje', 'Upload to trip'))); };
-      sel.onchange = lblB; lblB();
-      btn.onclick = async function(){
-        var id = sel.value; if (!id) { res.textContent = T('Escoge el viaje primero.', 'Pick the trip first.'); return; }
-        btn.disabled = true; res.textContent = '⏳ ' + T('Guardando…', 'Saving…');
-        try {
-          var where;
-          if (id === '__new') { await fillNewTrip(d, img); res.textContent = '✔ ' + T('Formulario de Nuevo viaje listo. Revísalo e inicia.', 'New trip form ready.'); return; }
-          if (tp === 'diesel') where = await saveFuel(id, d, img);
-          else where = await attach(id, tp === 'carga' ? 'loaded' : tp === 'orden' ? 'rc' : tp, dataUrlOf(img), (tp === 'bol' || tp === 'pod') ? { checklist: { admin: true, signature: true, date: true, name: true } } : null);
-          var t = byId(id);
-          res.textContent = '✔ ' + T('Guardado en ', 'Saved to ') + (t ? tLabel(t) : '') + (where === 'pending' ? T(' · la foto queda en el celular y se sube a Drive al tocar "Subir ahora"', ' · photo saved on the phone; tap "Upload now"') : '');
-          btn.textContent = '✔'; sel.disabled = true;
-        } catch(e){ btn.disabled = false; res.textContent = '⚠️ ' + (e && e.message ? e.message : e); }
-      };
-      log.appendChild(box); log.scrollTop = log.scrollHeight;
+  // Fotos guardadas por el asistente. Con fotos solas (modo rápido) se guardan SOLAS cuando todo cuadra
+  // (viaje encontrado, sin duplicado, gasolinera en ruta, el viaje no tiene ya ese documento), con botón Deshacer.
+  // Si algo no cuadra, queda la tarjeta con "Escoge el viaje" y Guardar, como antes.
+  // Tablero y bomba se pegan a la carga de diésel (la de la misma tanda o la más reciente del driver sin esa foto).
+  function docCards(docs, imgs, o){
+    o = o || {};
+    var ord = { diesel: 0, bol: 1, pod: 1, carga: 1, rc: 2, orden: 2, tablero: 3, bomba: 3 };
+    var list = (docs || []).filter(function(d){ return d && d.tipo; }).slice().sort(function(x, y){ var a = ord[String(x.tipo).toLowerCase()], b = ord[String(y.tipo).toLowerCase()]; return (a == null ? 9 : a) - (b == null ? 9 : b); });
+    var batch = { fuel: null, trip: null };
+    (async function(){ for (var i = 0; i < list.length; i++) { try { await oneDoc(list[i], imgs, o, batch); } catch(e){ console.warn('voz doc', e); } } })();
+  }
+  function hasDoc(t, kind){ var k = kind === 'carga' ? 'loaded' : kind; return !!(t && (t[k + 'DriveFileId'] || t[k + 'DriveLink'] || t[k + 'DriveThumb'])); }
+  function fuelLabel(t, l){ return (String(t.driverName || '').split(' ')[0] || '—') + ' · ' + (l.station || '—') + ' · ' + (l.date || '') + ' · ' + money2(l.cost); }
+  // cargas de diésel donde puede ir una foto de tablero/bomba (más recientes primero)
+  function fuelTargets(slot, d, batch){
+    var out = [];
+    candidates().forEach(function(t){ (t.fuelLoads || []).forEach(function(l){ if (l && l.loadId && (l.tipo || l.type || 'diesel') === 'diesel') out.push({ t: t, l: l }); }); });
+    out.sort(function(a, b){ return String(b.l.date || '').localeCompare(String(a.l.date || '')) || String(b.l.loadId).localeCompare(String(a.l.loadId)); });
+    var best = null;
+    if (batch.fuel) best = out.find(function(x){ return String(x.l.loadId) === String(batch.fuel.loadId); }) || null;
+    if (!best) {
+      var drv = d.driver || (batch.trip && batch.trip.driverName);
+      var free = out.filter(function(x){ return !x.l[slot + 'DriveThumb'] && !x.l[slot + 'DriveFileId'] && !x.l[slot + 'Deleted'] && (!drv || sameDriver(x.t, drv)); });
+      if (d.galones || d.total) { var g = parseFloat(d.galones), tt = parseFloat(d.total); best = free.find(function(x){ return (isFinite(tt) && Math.abs((parseFloat(x.l.cost) || 0) - tt) < 0.05) || (isFinite(g) && Math.abs((parseFloat(x.l.gal) || 0) - g) < 0.01); }) || null; }
+      if (!best && drv && free.length) best = free[0];
+    }
+    return { best: best, list: out.slice(0, 25) };
+  }
+  async function setFuelOdo(tripId, loadId, mi){
+    if (!(mi > 0)) return false;
+    return chain(async function(){
+      var T0 = trips0(), i = T0.findIndex(function(t){ return String(t.id) === String(tripId); }); if (i < 0) return false;
+      var hit = false, L = (T0[i].fuelLoads || []).map(function(l){ if (String(l.loadId) === String(loadId) && !(l.odoTyped > 0)) { hit = true; return Object.assign({}, l, { odoTyped: Math.round(mi), odoSrc: 'asistente' }); } return l; });
+      if (!hit) return false; T0[i] = Object.assign({}, T0[i], { fuelLoads: L }); await storeTrips(T0); return true;
     });
+  }
+  async function saveExtraPhoto(tripId, loadId, slot, img, d){
+    if (typeof fuelLoadAddPhoto !== 'function') throw new Error(T('Actualiza la app: falta la función de fotos de diésel.', 'Update the app.'));
+    await fuelLoadAddPhoto(tripId, loadId, slot, dataUrlOf(img));
+    var odo = slot === 'dash' ? parseInt(String(d.millaje || '').replace(/\D/g, ''), 10) : 0;
+    var setOdo = odo > 0 ? await setFuelOdo(tripId, loadId, odo) : false;
+    return { tripId: tripId, loadId: loadId, slot: slot, odo: setOdo };
+  }
+  // Deshacer lo que el asistente guardó
+  async function undoSave(r){
+    await chain(async function(){
+      var T0 = trips0(), i = T0.findIndex(function(t){ return String(t.id) === String(r.tripId); }); if (i < 0) throw new Error(T('No encontré el viaje.', 'Trip not found.'));
+      var t = Object.assign({}, T0[i]);
+      if (r.what === 'diesel') {
+        var L = (t.fuelLoads || []).filter(function(l){ return String(l.loadId) !== String(r.loadId); });
+        var sum = function(arr, k){ return Math.round(arr.reduce(function(a, x){ return a + (parseFloat(x[k]) || 0); }, 0) * 100) / 100; };
+        t.fuelLoads = L; t.totalGal = sum(L.filter(function(l){ return l.tipo !== 'otro'; }), 'gal'); t.totalCost = sum(L, 'cost');
+        t.dieselCost = sum(L.filter(function(l){ return l.tipo === 'diesel' || !l.tipo; }), 'cost'); t.defCost = sum(L.filter(function(l){ return l.tipo === 'def'; }), 'cost');
+        if (t.profitSet && t.loadVal) t.net = Math.round((t.loadVal - (t.fee || 0) - (t.factoringFee || 0) - (t.driver || 0) - t.totalCost - (t.extrasTotal || 0)) * 100) / 100;
+      } else if (r.what === 'photo') {
+        t.fuelLoads = (t.fuelLoads || []).map(function(l){ if (String(l.loadId) !== String(r.loadId)) return l; var c = Object.assign({}, l); ['DriveFileId', 'DriveLink', 'DriveThumb', 'Status'].forEach(function(f){ delete c[r.slot + f]; }); if (r.odo) { delete c.odoTyped; delete c.odoSrc; } return c; });
+      } else {
+        var k = r.kind; ['DriveFileId', 'DriveLink', 'DriveThumb', 'DriveStatus', 'Image'].forEach(function(f){ delete t[k + f]; });
+        if (k === 'bol' || k === 'pod') ['Approved', 'Rejected', 'RejectionNote', 'Checklist', 'UploadedBy'].forEach(function(f){ delete t[k + f]; });
+      }
+      T0[i] = t; await storeTrips(T0);
+      try { if (typeof _adminActiveTrip !== 'undefined' && _adminActiveTrip && String(_adminActiveTrip.id) === String(r.tripId)) _adminActiveTrip = t; } catch(e){}
+    });
+    // si la foto seguía en la fila de subidas, se cancela para que no vuelva a aparecer
+    try { upqLoad().filter(function(it){ return String(it.tripId) === String(r.tripId) && ((r.loadId && String(it.loadId) === String(r.loadId)) || (r.kind && it.kind === r.kind)); }).forEach(function(it){ upqRemove(it.qid); }); } catch(e){}
+    try { if (typeof renderLog === 'function') renderLog(); } catch(e){}
+  }
+  function doneBox(box, msg, rec){
+    var res = box.querySelector('.dr'), sel = box.querySelector('select'), btn = box.querySelector('.db');
+    if (sel) sel.disabled = true; if (btn) { btn.textContent = '✔'; btn.disabled = true; }
+    res.textContent = msg;
+    if (rec) {
+      var u = document.createElement('button'); u.type = 'button'; u.className = 'db'; u.style.marginLeft = '6px'; u.textContent = '↩️ ' + T('Deshacer', 'Undo');
+      u.onclick = async function(){ u.disabled = true; try { await undoSave(rec); res.textContent = '↩️ ' + T('Deshecho. Escoge el viaje y guarda otra vez si quieres.', 'Undone.'); if (sel) sel.disabled = false; if (btn) { btn.disabled = false; btn.textContent = T('Guardar', 'Save'); } box._auto = false; } catch(e){ u.disabled = false; res.textContent = '⚠️ ' + (e && e.message ? e.message : e); } };
+      res.appendChild(u);
+    }
+  }
+  async function oneDoc(d, imgs, o, batch){
+    var log = $('yvoz-log'); if (!log) return;
+    try { await loadCards(); } catch(e){}
+    var img = imgs[(parseInt(d.img, 10) || 1) - 1]; if (!img) return;
+    var tp = String(d.tipo).toLowerCase(); if (!/^(diesel|bol|pod|carga|rc|orden|tablero|bomba)$/.test(tp)) return;
+    var box = document.createElement('div'); box.className = 'm ai dc';
+    // ---- tablero / bomba → carga de diésel ----
+    if (tp === 'tablero' || tp === 'bomba') {
+      var slot = tp === 'tablero' ? 'dash' : 'pump', ft = fuelTargets(slot, d, batch), mi = parseInt(String(d.millaje || '').replace(/\D/g, ''), 10);
+      var head2 = tp === 'tablero' ? '📟 <b>' + T('Tablero', 'Dashboard') + '</b>' + (mi > 0 ? ' · ' + mi.toLocaleString('en-US') + ' mi' : T(' · el millaje no se lee', ' · mileage unreadable')) : '⛽ <b>' + T('Pantalla de la bomba', 'Pump display') + '</b>' + (d.galones ? ' · ' + esc(d.galones) + ' gal' : '') + (d.total ? ' · ' + money2(d.total) : '');
+      var w2 = []; if (ft.best && (ft.best.l[slot + 'DriveThumb'] || ft.best.l[slot + 'DriveFileId'])) w2.push(T('Esa carga ya tiene esta foto.', 'That load already has this photo.'));
+      if (!ft.best) w2.push(T('No supe a qué carga de diésel va: escógela.', 'Pick the fuel load.'));
+      var opts2 = '<option value="">' + T('— Escoge la carga de diésel —', '— Pick the fuel load —') + '</option>' + ft.list.map(function(x){ var v = x.t.id + '|' + x.l.loadId; return '<option value="' + esc(v) + '"' + (ft.best && ft.best.l.loadId === x.l.loadId ? ' selected' : '') + '>' + esc(fuelLabel(x.t, x.l)) + (x.l[slot + 'DriveThumb'] ? ' ✓' : '') + '</option>'; }).join('');
+      box.innerHTML = '<div class="dh">' + head2 + '</div>' + (w2.length ? '<div class="dw">⚠️ ' + w2.map(esc).join('<br>⚠️ ') + '</div>' : '') + '<select class="ds">' + opts2 + '</select><button type="button" class="db">' + T('Guardar en la carga', 'Save to load') + '</button><div class="dr"></div>';
+      log.appendChild(box); log.scrollTop = log.scrollHeight;
+      var sel2 = box.querySelector('select'), btn2 = box.querySelector('.db'), res2 = box.querySelector('.dr');
+      var go2 = async function(auto){
+        var v = sel2.value; if (!v) { res2.textContent = T('Escoge la carga de diésel primero.', 'Pick the fuel load first.'); return; }
+        var pp = v.split('|'); btn2.disabled = true; res2.textContent = '⏳ ' + T('Guardando…', 'Saving…');
+        try {
+          var r = await saveExtraPhoto(pp[0], pp[1], slot, img, d), tt = byId(pp[0]);
+          var ll = tt ? ((tt.fuelLoads || []).find(function(l){ return String(l.loadId) === String(pp[1]); }) || {}) : {};
+          doneBox(box, (auto ? '⚡ ' : '✔ ') + T('Guardado en la carga ', 'Saved to load ') + (tt ? fuelLabel(tt, ll) : '') + (r.odo ? T(' · millaje guardado', ' · mileage saved') : ''), Object.assign({ what: 'photo' }, r));
+        } catch(e){ btn2.disabled = false; res2.textContent = '⚠️ ' + (e && e.message ? e.message : e); }
+      };
+      btn2.onclick = function(){ go2(false); };
+      // solo se guarda sola si va con el recibo de la misma tanda, o si la carga se reconoce por galones/total
+      var sure = ft.best && !w2.length && ((batch.fuel && String(ft.best.l.loadId) === String(batch.fuel.loadId)) || (!batch.fuel && (d.galones || d.total) && (Math.abs((parseFloat(ft.best.l.cost) || 0) - parseFloat(d.total)) < 0.05 || Math.abs((parseFloat(ft.best.l.gal) || 0) - parseFloat(d.galones)) < 0.01)));
+      if (o.auto && sure) await go2(true);
+      return;
+    }
+    var head = '', warn = [], t0 = guessTrip(d), dup = null;
+    if (tp === 'diesel') {
+      var g = parseFloat(d.galones), pr = parseFloat(d.precio), tot = parseFloat(d.total);
+      head = '⛽ <b>' + esc(d.gasolinera || T('Recibo', 'Receipt')) + '</b> · ' + esc([d.ciudad, d.estado].filter(Boolean).join(', ')) + '<br>' + esc(d.fecha || '') + ' · ' + (isFinite(g) ? g + ' gal' : '') + (isFinite(pr) ? ' × $' + pr : '') + ' = <b>' + (isFinite(tot) ? money2(tot) : '—') + '</b>' + (d.tarjeta ? ' · ' + T('tarjeta', 'card') + ' ' + esc(d.tarjeta) : '');
+      if (isFinite(g) && isFinite(pr) && isFinite(tot) && Math.abs(g * pr - tot) > 0.6) warn.push(T('Galones × precio no da el total; revisa la foto.', 'Gallons × price does not match the total.'));
+      dup = fuelDup(d); if (dup) warn.push(T('Ya está guardado en: ', 'Already saved in: ') + tLabel(dup));
+      if (d.enRuta === false) warn.push(T('La gasolinera no parece quedar en la ruta del viaje.', 'The station does not seem to be on the trip route.'));
+      if (d.tarjeta && !(cards && cards[String(d.tarjeta).replace(/\D/g, '').slice(-4)])) warn.push(T('Tarjeta nueva: al guardarlo queda ligada al driver del viaje.', 'New card: it will be linked to the trip driver.'));
+    } else if (tp === 'rc' || tp === 'orden') {
+      var pk = d.pickup || {}, en = d.entrega || {};
+      head = '📑 <b>' + KIND[tp] + (d.rc ? ' #' + esc(d.rc) : '') + '</b>' + (d.broker ? ' · ' + esc(d.broker) : '') + '<br>' + esc([pk.ciudad, pk.estado, pk.zip].filter(Boolean).join(' ')) + ' → ' + esc([en.ciudad, en.estado, en.zip].filter(Boolean).join(' ')) + '<br>' + (d.pago ? '<b>' + money2(d.pago) + '</b>' : T('Sin pago en la foto', 'No pay in the photo')) + (d.driver ? ' · ' + esc(d.driver) : '');
+      if (t0 && d.pago) { var ap = parseFloat(t0.loadVal != null && t0.loadVal !== '' ? t0.loadVal : t0.rcRate); if (isFinite(ap) && Math.abs(ap - d.pago) > 1) warn.push(T('El pago en la app es ', 'App pay is ') + money2(ap) + T(' y aquí dice ', ' and here it says ') + money2(d.pago)); }
+    } else {
+      head = (tp === 'carga' ? '📦 ' : '📄 ') + '<b>' + KIND[tp] + '</b>' + (d.bol ? ' #' + esc(d.bol) : '') + (d.consignee && d.consignee.ciudad ? ' · → ' + esc(d.consignee.ciudad + (d.consignee.estado ? ', ' + d.consignee.estado : '')) : '');
+      if (d.carrier && !/yenavi/i.test(d.carrier) && !sameBroker(d.carrier, t0) && !sameBroker(d.carrier, { brokerName: d.broker })) warn.push(T('El carrier del BOL es ', 'Carrier on the BOL is ') + d.carrier + T(', no YENAVI.', ', not YENAVI.'));
+      if (tp === 'bol' && d.firmaRecibido) warn.push(T('Ya está firmado de recibido: tal vez es POD.', 'Signed by the receiver: it may be a POD.'));
+    }
+    var opts = '<option value="">' + T('— Escoge el viaje —', '— Pick the trip —') + '</option>' + candidates().slice(0, 40).map(function(t){ return '<option value="' + esc(t.id) + '"' + (t0 && String(t0.id) === String(t.id) ? ' selected' : '') + '>' + esc(tLabel(t)) + '</option>'; }).join('');
+    var newOpt = (tp === 'rc' || tp === 'orden');
+    box.innerHTML = '<div class="dh">' + head + '</div>' + (warn.length ? '<div class="dw">⚠️ ' + warn.map(esc).join('<br>⚠️ ') + '</div>' : '') +
+      '<select class="ds">' + (newOpt ? opts.replace('<option value="">' + T('— Escoge el viaje —', '— Pick the trip —') + '</option>', '<option value="__new">' + T('➕ Viaje nuevo (llenar formulario)', '➕ New trip (fill the form)') + '</option>') : opts) + '</select>' +
+      '<button type="button" class="db">' + (dup ? T('Guardar de todos modos', 'Save anyway') : T('Guardar', 'Save')) + '</button><div class="dr"></div>';
+    var sel = box.querySelector('select'), btn = box.querySelector('button'), res = box.querySelector('.dr');
+    if (newOpt && !t0) sel.value = '__new';
+    var lblB = function(){ btn.textContent = sel.value === '__new' ? T('Abrir Nuevo viaje', 'Open New trip') : (dup ? T('Guardar de todos modos', 'Save anyway') : (tp === 'diesel' ? T('Guardar en el viaje', 'Save to trip') : T('Subir al viaje', 'Upload to trip'))); };
+    sel.onchange = lblB; lblB();
+    btn.onclick = async function(){
+      var id = sel.value; if (!id) { res.textContent = T('Escoge el viaje primero.', 'Pick the trip first.'); return; }
+      btn.disabled = true; res.textContent = '⏳ ' + T('Guardando…', 'Saving…');
+      try {
+        var where, rec = null;
+        if (id === '__new') { await fillNewTrip(d, img); res.textContent = '✔ ' + T('Formulario de Nuevo viaje listo. Revísalo e inicia.', 'New trip form ready.'); return; }
+        if (tp === 'diesel') { var sv0 = await saveFuel(id, d, img); where = sv0.where; rec = { what: 'diesel', tripId: id, loadId: sv0.loadId }; batch.fuel = { tripId: id, loadId: sv0.loadId }; }
+        else where = await attach(id, tp === 'carga' ? 'loaded' : tp === 'orden' ? 'rc' : tp, dataUrlOf(img), (tp === 'bol' || tp === 'pod') ? { checklist: { admin: true, signature: true, date: true, name: true } } : null);
+        if (!rec) rec = { what: 'doc', tripId: id, kind: tp === 'carga' ? 'loaded' : tp === 'orden' ? 'rc' : tp };
+        var t = byId(id); batch.trip = t || batch.trip;
+        doneBox(box, (box._auto ? '⚡ ' : '✔ ') + T('Guardado en ', 'Saved to ') + (t ? tLabel(t) : '') + (where === 'pending' ? T(' · la foto queda en el celular y se sube a Drive al tocar "Subir ahora"', ' · photo saved on the phone; tap "Upload now"') : ''), (tp === 'rc' || tp === 'orden') ? null : rec);
+      } catch(e){ btn.disabled = false; res.textContent = '⚠️ ' + (e && e.message ? e.message : e); }
+    };
+    log.appendChild(box); log.scrollTop = log.scrollHeight;
+    // guardar solo (modo rápido) cuando todo cuadra; RC/orden nunca solos (crear o cambiar viajes se revisa a mano)
+    var already = (tp === 'bol' || tp === 'pod' || tp === 'carga') && hasDoc(t0, tp);
+    if (already) { var dw = document.createElement('div'); dw.className = 'dw'; dw.textContent = '⚠️ ' + T('Ese viaje ya tiene ', 'That trip already has ') + (KIND[tp] || tp) + T('; no lo reemplacé. Si es de otro viaje, escógelo y guarda.', '; not replaced.'); box.insertBefore(dw, sel); }
+    if (o.auto && t0 && !warn.length && !already && /^(diesel|bol|pod|carga)$/.test(tp) && String(sel.value) === String(t0.id)) { box._auto = true; await btn.onclick(); }
   }
 
   // ---------- voz ----------
@@ -789,7 +893,7 @@
     var c = $('yvoz-pend'); if (!c) return; c.innerHTML = '';
     pending.forEach(function(x, i){ var d = document.createElement('div'); d.className = 'pi'; d.innerHTML = '<img alt="" src="data:' + x.type + ';base64,' + x.data + '"><button type="button" aria-label="' + T('Quitar', 'Remove') + '">×</button>'; d.querySelector('button').onclick = function(){ pending.splice(i, 1); drawPending(); sendBtn(); }; c.appendChild(d); });
   }
-  function send(){ var q = $('yvoz-in').value; var imgs = pending.slice(); pending = []; drawPending(); $('yvoz-in').value = ''; sendBtn(); setHint(''); ask(q, { images: imgs }); }
+  function send(){ var q = $('yvoz-in').value; var imgs = pending.slice(); pending = []; drawPending(); $('yvoz-in').value = ''; sendBtn(); setHint(''); ask(q, { images: imgs, fast: !IS_DRIVER && imgs.length > 0 && !String(q || '').trim() }); }
   var chipsDone = false;
   function show(){
     var p = $('yvoz-panel'); if (!p) return; p.style.display = 'flex';

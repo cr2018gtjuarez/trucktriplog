@@ -100,13 +100,19 @@ function doPost(e) {
     ].join('\n');
 
     // Con fotos (solo administrador): además de la respuesta, los datos de cada foto en JSON para los botones de Guardar
+    // MODO RÁPIDO: el administrador manda solo fotos (sin pregunta). Se leen con el modelo rápido y solo se llenan los datos
+    // de cada foto (sin análisis largo); la app las guarda sola cuando todo cuadra.
+    const fast = !!b.fast && imgs.length > 0 && !en;
     const DOCS = imgs.length && !en ? [
+      fast ? 'MODO RÁPIDO: NO escribas respuesta ni análisis. Solo llama la herramienta "docs" con los datos de cada foto. Las fotos de una misma tanda casi siempre son de la misma carga de diésel (recibo + bomba + tablero) o del mismo viaje.' : '',
       'DESPUÉS de escribir tu respuesta, llama SIEMPRE a la herramienta "docs" con lo que leíste de cada foto (no pongas ese JSON en el texto).',
-      'Un objeto por foto, con "img" = número de la captura (1, 2, …) y "tipo" = diesel | bol | pod | rc | orden | carga | loadboard | otro. Campos según el tipo (pon null si no se ve; NUNCA inventes):',
+      'Un objeto por foto, con "img" = número de la captura (1, 2, …), "tipo" = diesel | bol | pod | rc | orden | carga | tablero | bomba | loadboard | otro, y "resumen" = una línea corta para el administrador (qué es y lo importante, ej. "⛽ Love\'s #463 Seguin TX · 60.488 gal · $296.94 · Walter"). Campos según el tipo (pon null si no se ve; NUNCA inventes):',
       '- diesel: fecha (AAAA-MM-DD), gasolinera (marca y número de tienda), ciudad, estado (2 letras), zip, galones, precio, total, tarjeta (últimos 4), nombre (loyalty, si viene), ticket (número de ticket, invoice o transacción), reimpreso (true si dice DUPLICATE/COPY), producto (diesel | def | gasolina), enRuta (true | false | null)',
       '- bol / pod: bol, pro, sello, broker, carrier, placa, shipper {nombre, ciudad, estado, zip}, consignee {nombre, ciudad, estado, zip}, fechaPickup, fechaEntrega, piezas, peso, firmaDriver, firmaRecibido (true | false)',
       '- rc / orden: rc (número de RC u orden), broker, driver, pago (número o null), millas, peso, pickup {fecha, hora, direccion (calle y número), ciudad, estado, zip (5 dígitos; casi siempre viene junto a la ciudad)}, entrega {igual que pickup}, notas (instrucciones importantes, corto)',
       '- carga: piezas, asegurada (true | false | null)',
+      '- tablero (foto del tablero/odómetro del camión): millaje (número entero de millas del odómetro; null si no se lee seguro), fecha (si se sabe por el recibo de la misma tanda), camion (1 | 2 | null)',
+      '- bomba (pantalla de la bomba de diésel): galones, total, gasolinera (si se ve)',
       'En TODOS los tipos pon tripId = el "id" del viaje de los DATOS al que corresponde (o null si no hay o no estás seguro) y driver = nombre del driver si lo sabes.'
     ].join('\n') : '';
 
@@ -131,15 +137,16 @@ function doPost(e) {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { 'x-api-key': P.getProperty('ANTHROPIC_KEY'), 'anthropic-version': '2023-06-01' },
       payload: JSON.stringify({
-        model: imgs.length ? MODELO_CAPTURAS : MODELO,
-        max_tokens: imgs.length ? 3500 : 900,
+        model: fast ? MODELO : (imgs.length ? MODELO_CAPTURAS : MODELO),
+        max_tokens: fast ? 1800 : (imgs.length ? 3500 : 900),
         system: [
           { type: 'text', text: sistema },
           { type: 'text', text: L('DATOS:\n', 'DATA:\n') + JSON.stringify(ctx), cache_control: { type: 'ephemeral' } }
         ],
         messages: msgs,
         tools: DOCS ? [{ name: 'docs', description: 'Datos leídos de cada foto, para los botones de Guardar de la app.',
-          input_schema: { type: 'object', properties: { docs: { type: 'array', items: { type: 'object' } } }, required: ['docs'] } }] : undefined
+          input_schema: { type: 'object', properties: { docs: { type: 'array', items: { type: 'object' } } }, required: ['docs'] } }] : undefined,
+        tool_choice: fast ? { type: 'tool', name: 'docs' } : undefined
       })
     });
     const j = JSON.parse(res.getContentText());
@@ -153,7 +160,8 @@ function doPost(e) {
       texto = texto.slice(0, at).trim();
       try { const a = raw.indexOf('{'), z = raw.lastIndexOf('}'); docs = docs || JSON.parse(raw.slice(a, z + 1)).docs || null; } catch (x) { }
     }
-    return out_({ answer: texto, docs: docs, heard: oido || undefined });
+    if (fast && !texto && docs) texto = docs.map(function (d) { return d && d.resumen ? String(d.resumen) : ''; }).filter(Boolean).join('\n');
+    return out_({ answer: texto, docs: docs, heard: oido || undefined, fast: fast || undefined });
   } catch (err) {
     return out_({ error: String(err) });
   }

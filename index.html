@@ -4676,6 +4676,7 @@ function initFirebase(){
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
     fbReady = true;
+    setTimeout(()=>{ try{ startEldRelay(); }catch(e){} }, 2000);
     setTimeout(()=>{ try{ nobFlush(); }catch(e){} }, 1500);
     console.log('Firebase conectado ✓');
   }catch(e){
@@ -4683,6 +4684,34 @@ function initFirebase(){
     fbReady = false;
   }
 }
+
+// ===== UBICACIÓN AL MINUTO =====
+// El ELD (AT ELD, por Apps Script) manda cada minuto la ubicación a locations/eld_<unidad> (eld_1, eld_2…).
+// La app lee locations/truck_<id del camión>, que se actualizaba con 20–40 min de atraso.
+// Mientras cualquier app (admin, dispatch o driver) esté abierta, copia la lectura más nueva del ELD
+// al documento del camión (Unidad 1 → Camión 1, Unidad 2 → Camión 2). Solo escribe si la lectura del ELD es más nueva.
+let _eldRelayUnsub=null; const _eldRelayLast={};
+function startEldRelay(){
+  if(_eldRelayUnsub||!(typeof fbReady!=='undefined'&&fbReady&&typeof db!=='undefined'&&db)) return;
+  try{
+    _eldRelayUnsub=db.collection('locations').onSnapshot(sn=>{
+      const docs={}; sn.forEach(d=>{ docs[d.id]=d.data(); });
+      const tms=x=>x?((typeof x.time==='number'?x.time:Date.parse(x.time))||0):0;
+      const trucks=(typeof loadTrucks==='function'?loadTrucks():[])||[];
+      Object.keys(docs).filter(k=>/^eld_\d+$/.test(k)).forEach(k=>{
+        const e=docs[k]||{}; const n=String(e.vehicleNumber||k.slice(4)).trim();
+        const tr=trucks.find(t=>String(t.name||'').trim().toLowerCase().replace('camion','camión')==='camión '+n);
+        if(!tr||e.lat==null||e.lon==null) return;
+        const tid='truck_'+tr.id; const te=tms(e);
+        if(!te || te<=tms(docs[tid]) || (_eldRelayLast[tid]||0)>=te) return;
+        _eldRelayLast[tid]=te;
+        const out=Object.assign({},e,{username:tid, name:(e.eldDriver?e.eldDriver+' · ':'')+tr.name, relayFrom:k, relayAt:new Date().toISOString()});
+        db.collection('locations').doc(tid).set(out,{merge:true}).catch(err=>console.warn('ELD relay',err));
+      });
+    }, err=>{ console.warn('ELD relay listener',err); try{ _eldRelayUnsub&&_eldRelayUnsub(); }catch(e){} _eldRelayUnsub=null; });
+  }catch(e){ _eldRelayUnsub=null; }
+}
+setInterval(()=>{ try{ startEldRelay(); }catch(e){} }, 15000);
 
 // ===== DATA LAYER — Firebase + localStorage fallback =====
 const TRIPS_KEY='trucklog_v6';
@@ -21112,7 +21141,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-12-01c';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-01d';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

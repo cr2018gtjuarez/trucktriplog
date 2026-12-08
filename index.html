@@ -10526,10 +10526,21 @@ function wdLiquidezHtml(D,A,all,st,off){
   const dReal=sum(X,x=>x.c.diesel), est=parseFloat(L.dieselEst)||0;
   const useEst=dReal<=0||(off>=0&&A.length>0&&dReal<est);
   const dMan=L.dieselWk&&L.dieselWk[rpLocalISO(st)]!=null?parseFloat(L.dieselWk[rpLocalISO(st)]):null;
-  // Diésel cargado hasta el día del último saldo de Chase ya salió del banco: no se vuelve a restar
+  // Regla del diésel (tarjeta): cada MARTES se cobra en Chase lo cargado del martes anterior al lunes.
+  // En la semana sáb–vie el martes es st+3; ese cobro cubre de st-4 (martes) a st+2 (lunes).
+  const dTue=new Date(st); dTue.setDate(dTue.getDate()+3);
+  const dFrom=new Date(st); dFrom.setDate(dFrom.getDate()-4); const dTo=new Date(st); dTo.setDate(dTo.getDate()+2);
+  const dTueS=rpLocalISO(dTue), dFromS=rpLocalISO(dFrom), dToS=rpLocalISO(dTo);
+  const dCharge=all.filter(t=>t.tripStatus!=='cancelled').reduce((s,t)=>s+(t.fuelLoads||[]).filter(f=>{ const ty=f.type||f.tipo||'diesel'; return ty!=='def'&&ty!=='otro'&&f.date&&f.date>=dFromS&&f.date<=dToS; }).reduce((a,f)=>a+(parseFloat(f.cost)||0),0),0);
+  const dFuture=dToS>=rpLocalISO(new Date()); // el periodo aún no termina: si va bajo, usar el estimado
+  const dEstUsed=dFuture&&dCharge<est;
+  const dCobro=dEstUsed?est:dCharge;
   const chD=L.chase&&L.chase.fecha?rpLocalISO(new Date(L.chase.fecha)):'';
-  const dPaid=chD?sum(X,x=>(x.t.fuelLoads||[]).filter(f=>{ const ty=f.type||f.tipo||'diesel'; return ty!=='def'&&ty!=='otro'&&f.date&&f.date<=chD; }).reduce((a,f)=>a+(parseFloat(f.cost)||0),0)):0;
-  const dAuto=useEst?Math.max(0,est-dPaid):Math.max(0,dReal-dPaid);
+  const dEnSaldo=!!chD&&chD>=dTueS; // si el saldo se registró el martes o después, el cobro ya está en Chase
+  // Mudflap (lo escribe la tarea diaria "Saldo Chase YENAVI" desde los correos): dieselTue[martes]={monto,cobrado,recibos,pagos}
+  const MT=L.dieselTue&&L.dieselTue[dTueS]?L.dieselTue[dTueS]:null;
+  const mtM=MT?(parseFloat(MT.monto)||0):0;
+  const dAuto=MT?(MT.cobrado?(dEnSaldo?0:mtM):(dFuture?Math.max(mtM,est):mtM)):(dEnSaldo?0:dCobro);
   const diesel=dMan!=null?dMan:dAuto;
   const NP=(L.np&&L.np[rpLocalISO(st)])||[]; const noPrev=NP.reduce((a,x)=>a+(parseFloat(x.a)||0),0);
   const dispatch=sum(X,x=>x.c.disp);
@@ -10540,7 +10551,7 @@ function wdLiquidezHtml(D,A,all,st,off){
   const ch=L.chase&&!isNaN(parseFloat(L.chase.saldo))?L.chase:null;
   const saldo=ch?parseFloat(ch.saldo):0;
   const conIng=saldo+inNow, res=conIng-gastos;
-  window._liqLast={key:from,label:rng(st,en)+' '+en.getFullYear(),chase:ch?saldo:null,ingreso:inNow,gastos,choferes,dispatch,diesel,dieselEst:dMan==null&&useEst,dieselMan:dMan!=null,fijos,noPrevistos:noPrev,otros,fijosProm,resultado:res,proxima:sum(nextNo,x=>x.c.lv),
+  window._liqLast={key:from,label:rng(st,en)+' '+en.getFullYear(),chase:ch?saldo:null,ingreso:inNow,gastos,choferes,dispatch,diesel,dieselEst:dMan==null&&(MT?(!MT.cobrado&&dFuture&&mtM<est):(!dEnSaldo&&dEstUsed)),dieselMan:dMan!=null,fijos,noPrevistos:noPrev,otros,fijosProm,resultado:res,proxima:sum(nextNo,x=>x.c.lv),
     np:NP.map(x=>({n:x.n,a:parseFloat(x.a)||0})),
     ing:nowFac.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv-x.c.fact,f:true})).concat(prevNo.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv,f:false}))),
     prox:nextNo.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv}))};
@@ -10571,7 +10582,7 @@ function wdLiquidezHtml(D,A,all,st,off){
     ...nowFac.map(x=>row('g','Ingreso proyectado de '+E(brk(x.t)),x.c.lv-x.c.fact,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}Si el factoring fondea esta semana y retiene ${M(x.c.fact)} de los ${M(x.c.lv)}.`,true)),
     ...prevNo.map(x=>row('g',E(brk(x.t))+' · Ingreso proyectado',x.c.lv,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}Entregada la semana pasada, sin factoring. Si paga en su plazo habitual.`,true))
   ].join('<div class="lq-hr"></div>');
-  const det=`Choferes ${M(choferes)}${dispatch?' · Dispatch '+M(dispatch):''} · Diésel ${M(diesel)}${dMan!=null?' (editado)':useEst?' (estimado)':''} · Fijos ${M(fijos)}${noPrev?' · No previstos '+M(noPrev):''}${otros?' · Otros gastos '+M(otros):''}`;
+  const det=`Choferes ${M(choferes)}${dispatch?' · Dispatch '+M(dispatch):''} · Diésel ${M(diesel)}${dMan!=null?' (editado)':MT?(MT.cobrado?(dEnSaldo?' (Mudflap ya cobrado)':' (Mudflap)'):' (Mudflap acumulado)'):dEnSaldo?' (ya cobrado)':dEstUsed?' (estimado)':''} · Fijos ${M(fijos)}${noPrev?' · No previstos '+M(noPrev):''}${otros?' · Otros gastos '+M(otros):''}`;
   return `<div class="lq">
   <div class="lq-hd">Proyección de liquidez</div>
   <div class="lq-card lq-top">
@@ -10590,7 +10601,7 @@ function wdLiquidezHtml(D,A,all,st,off){
     <div class="lq-row"><div class="lq-l">Gastos de la semana</div><div class="lq-v">−${M(gastos).replace('−','')}</div></div>
     <div class="lq-n">${det}</div>
     <details class="lq-ed"><summary>Editar diésel de esta semana</summary>
-      <div class="lq-n">${dMan!=null?'Puesto a mano. Automático: '+M(dAuto)+'.':(useEst?'Estimado de '+M(est)+(dReal>0?' (registrado en la app: '+M(dReal)+')':''):'Registrado en la app: '+M(dReal))+(dPaid>0?'. Ya salió del banco antes de tu saldo de Chase: '+M(dPaid)+', solo se resta lo que falta: '+M(dAuto):'')+'.'}</div>
+      <div class="lq-n">${dMan!=null?'Puesto a mano. Automático: '+M(dAuto)+'.':(MT?'Mudflap, cobro del martes '+fd(dTue)+' (cargas del '+fd(dFrom)+' al '+fd(dTo)+'): '+M(mtM)+(MT.cobrado?' ya cobrado en Chase. '+(dEnSaldo?'Tu saldo de Chase ya lo incluye, no se resta otra vez.':'Tu saldo de Chase es de antes del cobro, así que se resta.'):' acumulado hasta hoy'+(MT.pagos?' (ya descontados '+M(MT.pagos)+' que pagaste antes)':'')+(dFuture&&mtM<est?'; mientras no cierra el lunes se usa el estimado de '+M(est):'')+'.'):'Cobro del martes '+fd(dTue)+': diésel cargado del '+fd(dFrom)+' al '+fd(dTo)+' = '+M(dCharge)+(dEstUsed?' (aún no termina; se usa el estimado de '+M(est)+')':'')+'. '+(dEnSaldo?'Tu saldo de Chase es de ese martes o después, así que ya está descontado y no se resta otra vez.':'Se resta porque tu saldo de Chase es de antes de ese martes; si ya salió, actualiza el saldo y deja de restarse.'))}</div>
       <div class="liq-er"><input id="lq-dsl" class="n" type="number" min="0" step="0.01" value="${diesel.toFixed(2)}" placeholder="0.00"><button type="button" class="liq-b" style="flex:0 0 auto;padding:7px 12px;" onclick="liqDieselSave('${from}')">Guardar</button>${dMan!=null?`<button type="button" class="liq-b2" style="flex:0 0 auto;" onclick="liqDieselAuto('${from}')">Automático</button>`:''}</div>
     </details>
     <div class="lq-n">El ${res<0?'faltante':'sobrante'} supone que estos gastos siguen pendientes.</div>
@@ -21375,7 +21386,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-12-08a';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-08b';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

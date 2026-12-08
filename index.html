@@ -2110,6 +2110,8 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
     </div>
   </div>
 
+  <div class="page" id="page-liquidez"><div id="liq-page"></div></div>
+
   <div class="page" id="page-dashboard">
     <div id="wd"></div>
     <div id="dash-old" style="display:none;">
@@ -10428,7 +10430,7 @@ const LIQ_DEFAULT={dieselEst:2500,items:[
 const LIQ_NOFAC_DEFAULT=['carolina logistics inc','ontrack transportation'];
 function liqLoad(){ const c=(typeof loadCompany==='function'?loadCompany():{})||{}; const l=c.liquidez; const r=(l&&Array.isArray(l.items))?l:JSON.parse(JSON.stringify(LIQ_DEFAULT)); if(!Array.isArray(r.noFac)) r.noFac=LIQ_NOFAC_DEFAULT.slice(); return r; }
 function liqBrokerKey(n){ return String(n||'').toLowerCase().replace(/\s+/g,' ').trim(); }
-function liqToggleNoFac(name){ const l=liqLoad(); const k=liqBrokerKey(name); l.noFac=l.noFac.includes(k)?l.noFac.filter(x=>x!==k):l.noFac.concat(k); liqSave(l); renderWeekDash(); }
+function liqToggleNoFac(name){ const l=liqLoad(); const k=liqBrokerKey(name); l.noFac=l.noFac.includes(k)?l.noFac.filter(x=>x!==k):l.noFac.concat(k); liqSave(l); renderLiquidez(); }
 // Cuánto sale de un gasto fijo en la semana [st, st+6]: semanales completos; mensuales completos solo si su día del mes cae en la semana (sin día: repartido)
 function liqWeekCash(it,st){ const a=parseFloat(it.a)||0; if(it.p!=='m') return a; const d=parseInt(it.d,10); if(!(d>=1&&d<=31)) return a*12/52;
   for(let i=0;i<7;i++){ const x=new Date(st); x.setDate(x.getDate()+i); const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate(); if(x.getDate()===Math.min(d,last)) return a; } return 0; }
@@ -10437,7 +10439,7 @@ function liqWeekly(it){ const a=parseFloat(it.a)||0; return it.p==='m'?a*12/52:a
 function liqChaseSave(){
   const v=parseFloat(document.getElementById('liq-chase').value);
   if(isNaN(v)){ alert('Escribe el saldo de Chase'); return; }
-  const l=liqLoad(); l.chase={saldo:v,fecha:new Date().toISOString()}; liqSave(l); renderWeekDash();
+  const l=liqLoad(); l.chase={saldo:v,fecha:new Date().toISOString()}; liqSave(l); renderLiquidez();
 }
 // Fecha en que el viaje se marcó cobrado (para avisar que se actualice el saldo de Chase)
 function liqPaidAt(t,status){ if(status!=='paid') return null; return t.payStatus==='paid'&&t.paidAt?t.paidAt:new Date().toISOString(); }
@@ -10445,29 +10447,49 @@ function liqNPAdd(key){
   const n=(document.getElementById('lq-np-n').value||'').trim(), a=parseFloat(document.getElementById('lq-np-a').value);
   const err=document.getElementById('lq-np-err');
   if(!n||!(a>0)){ if(err) err.textContent='Escribe qué fue y el monto'; return; }
-  const l=liqLoad(); l.np=l.np||{}; (l.np[key]=l.np[key]||[]).push({n,a,at:new Date().toISOString()}); liqSave(l); renderWeekDash();
+  const l=liqLoad(); l.np=l.np||{}; (l.np[key]=l.np[key]||[]).push({n,a,at:new Date().toISOString()}); liqSave(l); renderLiquidez();
 }
 function liqNPDel(key,i){
-  const l=liqLoad(); if(!(l.np&&l.np[key])) return; l.np[key].splice(i,1); if(!l.np[key].length) delete l.np[key]; liqSave(l); renderWeekDash();
+  const l=liqLoad(); if(!(l.np&&l.np[key])) return; l.np[key].splice(i,1); if(!l.np[key].length) delete l.np[key]; liqSave(l); renderLiquidez();
 }
 function liqGuardarSemana(){
   const w=window._liqLast; if(!w) return;
   const l=liqLoad(); const h=Array.isArray(l.hist)?l.hist.filter(x=>x.key!==w.key):[];
   h.push({...w,savedAt:new Date().toISOString()}); h.sort((a,b)=>b.key.localeCompare(a.key));
-  l.hist=h; liqSave(l); renderWeekDash();
+  l.hist=h; liqSave(l); renderLiquidez();
 }
 function liqBorrarSemana(key){
   if(!confirm('¿Borrar el registro de esta semana?')) return;
-  const l=liqLoad(); l.hist=(l.hist||[]).filter(x=>x.key!==key); liqSave(l); renderWeekDash();
+  const l=liqLoad(); l.hist=(l.hist||[]).filter(x=>x.key!==key); liqSave(l); renderLiquidez();
 }
 function liqEditSave(){
   const rows=[...document.querySelectorAll('#liq-rows .liq-er')];
   const items=rows.map(r=>{ const p=r.querySelector('.p').value, d=parseInt(r.querySelector('.d')?.value,10); const o={n:r.querySelector('.n').value.trim(),a:parseFloat(r.querySelector('.a').value)||0,p}; if(p==='m'&&d>=1&&d<=31) o.d=d; return o; }).filter(x=>x.n&&x.a>0);
   const de=parseFloat(document.getElementById('liq-de').value)||0;
-  const old=liqLoad(); liqSave({dieselEst:de,items,chase:old.chase,hist:old.hist,np:old.np,noFac:old.noFac}); renderWeekDash();
+  const old=liqLoad(); liqSave({dieselEst:de,items,chase:old.chase,hist:old.hist,np:old.np,noFac:old.noFac}); renderLiquidez();
 }
 function liqAddRow(){ const box=document.getElementById('liq-rows'); if(!box) return; box.insertAdjacentHTML('beforeend',liqRowHtml({n:'',a:'',p:'m'})); }
 function liqRowHtml(it){ return `<div class="liq-er"><input class="n" value="${rpEsc(it.n||'')}" placeholder="Gasto"><input class="a" type="number" min="0" value="${it.a===''?'':(parseFloat(it.a)||0)}" placeholder="$"><select class="p" onchange="this.parentNode.querySelector('.d').style.display=this.value==='m'?'':'none'"><option value="w"${it.p==='w'?' selected':''}>Semana</option><option value="m"${it.p==='m'?' selected':''}>Mes</option></select><input class="d" type="number" min="1" max="31" value="${it.d||''}" placeholder="Día" title="Día del mes en que se paga" style="width:52px;${it.p==='m'?'':'display:none;'}"><button type="button" onclick="this.parentNode.remove()">✕</button></div>`; }
+let liqAnchor=null;
+function liqJump(n){ liqAnchor=new Date(); liqAnchor.setDate(liqAnchor.getDate()+7*n); renderLiquidez(); }
+function renderLiquidez(){
+  const box=document.getElementById('liq-page'); if(!box) return;
+  if(!isAdminUser()){ box.innerHTML=''; return; }
+  if(!liqAnchor) liqAnchor=new Date();
+  const st=rpMonday(liqAnchor), en=new Date(st); en.setDate(en.getDate()+6);
+  const from=rpLocalISO(st), to=rpLocalISO(en);
+  const off=Math.round((st-rpMonday(new Date()))/(7*86400000)), isCur=off===0;
+  const all=loadTrips(); const doneAll=all.filter(t=>t.tripStatus==='completed');
+  const fromLate=rpLocalISO(new Date(st.getFullYear(),st.getMonth(),st.getDate()-14));
+  const D=doneAll.filter(t=>repTripDate(t)>=from&&repTripDate(t)<=to).map(t=>({t,c:wdTripCalc(t,null)}));
+  const A=all.filter(t=>{ if(t.tripStatus!=='active') return false; const d=repTripDate(t);
+    if(!((d>=from&&d<=to)||(isCur&&d>=fromLate&&d<from))) return false;
+    return !(typeof findSimilarTrip==='function'&&findSimilarTrip(t,doneAll)); }).map(t=>({t,c:wdTripCalc(t,null)}));
+  const fs=d=>d.toLocaleDateString('es-US',{day:'numeric',month:'short'});
+  const tabW=n=>{ const a=rpMonday(new Date()); a.setDate(a.getDate()+7*n); const b=new Date(a); b.setDate(b.getDate()+6); return fs(a)+' – '+fs(b); };
+  const tabs=[[-1,'Semana anterior'],[0,'Semana actual'],[1,'Semana siguiente']].map(([n,l])=>`<button class="${off===n?'on':''}" onclick="liqJump(${n})"><b>${l}</b><span>${tabW(n)} · sáb – vie</span></button>`).join('');
+  box.innerHTML=`<div class="wd-tabs">${tabs}</div>`+wdLiquidezHtml(D,A,all,st,off);
+}
 function wdLiquidezHtml(D,A,all,st,off){
   if(!isAdminUser()) return '';
   const L=liqLoad();
@@ -10681,7 +10703,6 @@ function renderWeekDash(){
     <div class="t5"><span>GANANCIA YENAVI</span><b>${M(NET)}</b><small>${A.length?'(provisional)':'(final)'}</small></div>`}
   </div>
 
-  ${DSP?'':wdLiquidezHtml(D,A,all,st,off)}
   <div class="wd-an">
     <div class="wd-ah">ANÁLISIS DE LA SEMANA</div>
     <div class="wd-grid">
@@ -20062,6 +20083,7 @@ const ADMIN_SIDEBAR_ITEMS = [
   {id:'reportes',  icon:'📑', label:'Reportes', section:'Finanzas'},
   {id:'mercado',   icon:'🗺️', label:'Análisis de mercado', section:'Finanzas'},
   {id:'users',     icon:'👥', label:'Usuarios', section:'Administración'},
+  {id:'liquidez',  icon:'💧', label:'Liquidez', section:'Liquidez'},
 ];
 const DRIVER_SIDEBAR_ITEMS = [
   {id:'home',    icon:'🏠', label:'Inicio'},
@@ -20149,6 +20171,7 @@ function sidebarNav(id){
   if(id==='ubicacion') renderUbicacion();
   if(id==='business') renderBusiness();
   if(id==='dashboard') renderWeekDash();
+  if(id==='liquidez'){ if(!isAdminUser()) return sidebarNav('home'); renderLiquidez(); }
   if(id==='semana') renderSemana();
   if(id==='gastos') renderGastosReport();
   if(id==='mantenimiento') renderMantenimiento();
@@ -21337,7 +21360,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-12-07a';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-07b';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

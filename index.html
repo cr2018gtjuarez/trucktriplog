@@ -939,6 +939,35 @@
     .wd-tot .bars{display:flex;align-items:flex-end;gap:3px;height:30px;} .wd-tot .bars i{display:block;width:7px;background:#fff;border-radius:1px;} .wd-tot .bars i:nth-child(1){height:45%;} .wd-tot .bars i:nth-child(2){height:75%;} .wd-tot .bars i:nth-child(3){height:100%;}
     .wd-tot .t1{background:#1E3A8A;} .wd-tot .t2{background:#A51E22;} .wd-tot .t3{background:#1F2A3D;} .wd-tot .t4{background:#D9690E;} .wd-tot .t5{background:#0B6B3A;}
     .wd-an{background:#fff;border:1px solid #E3E6EC;border-radius:10px;overflow:hidden;margin-bottom:12px;}
+    .liq-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px;}
+    .liq-k{border:1px solid #E3E6EC;border-radius:8px;padding:10px 12px;background:#F8FAFC;} .liq-k span{display:block;font-size:10.5px;font-weight:800;color:#667085;letter-spacing:.4px;} .liq-k b{display:block;font-size:22px;font-weight:900;color:#0E1B3D;margin-top:2px;} .liq-k small{font-size:11px;color:#667085;}
+    .liq-k.ok{background:#ECFDF3;border-color:#ABEFC6;} .liq-k.ok b{color:#067647;} .liq-k.bad{background:#FEF3F2;border-color:#FECDCA;} .liq-k.bad b{color:#B42318;}
+    .liq-meta{padding:0 12px 8px;font-size:12.5px;} .liq-mt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;} .liq-meta small{color:#667085;font-size:11px;}
+    .liq-bar{height:10px;background:#EEF0F4;border-radius:6px;overflow:hidden;margin:5px 0;} .liq-bar i{display:block;height:100%;border-radius:6px;}
+    .liq-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .lq{margin:0 0 12px;background:#F1F3F7;border-radius:12px;overflow:hidden;padding-bottom:4px;}
+    .lq-hd{background:#16253B;color:#fff;font-size:26px;font-weight:800;padding:14px 18px 46px;}
+    .lq-card{background:#fff;border:1px solid #E3E6EC;border-radius:12px;margin:0 12px 12px;padding:14px 16px;}
+    .lq-top{margin-top:-34px;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;}
+    .lq-sep{width:1px;background:#E3E6EC;}
+    .lq-k{font-size:13px;font-weight:700;color:#5B6475;} .lq-big{font-size:28px;font-weight:900;color:#16253B;margin:2px 0;} .lq-big.o{color:#8A4B12;} .lq-big.g{color:#1F6B57;}
+    .lq-n{font-size:12px;color:#5B6475;margin-top:2px;}
+    .lq-th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid #E3E6EC;padding-bottom:8px;margin-bottom:8px;} .lq-th b{font-size:19px;font-weight:800;color:#16253B;} .lq-th span{font-size:12.5px;color:#5B6475;}
+    .lq-row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:6px;} .lq-l{font-size:14px;color:#16253B;} .lq-v{font-size:14.5px;font-weight:800;color:#16253B;white-space:nowrap;}
+    .lq-l.g,.lq-v.g{color:#1F6B57;font-weight:800;} .lq-l.b{font-weight:800;}
+    .lq-hr{height:1px;background:#E3E6EC;margin:8px 0;}
+    .lq-next{background:#EAF3EF;border-color:#D3E6DC;}
+    .lq-meta2{margin-top:12px;padding:10px 12px;background:#F6F7FA;border-radius:10px;}
+    .lq-aviso{background:#FFF7E6;border-color:#F5D9A8;color:#8A4B12;font-size:13.5px;}
+    .lq-tw{overflow-x:auto;margin-top:10px;} .lq-t{width:100%;border-collapse:collapse;font-size:12.5px;} .lq-t th{text-align:right;color:#5B6475;font-weight:700;padding:6px;border-bottom:1px solid #E3E6EC;white-space:nowrap;} .lq-t td{text-align:right;padding:6px;border-bottom:1px solid #EEF0F4;white-space:nowrap;} .lq-t th:first-child,.lq-t td:first-child{text-align:left;} .lq-t td.o{color:#8A4B12;font-weight:800;} .lq-t td.g{color:#1F6B57;font-weight:800;}
+    .lq-wk{border:1px solid #E3E6EC;border-radius:10px;margin-top:8px;overflow:hidden;} .lq-wk summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;} .lq-wk summary::-webkit-details-marker{display:none;} .lq-chev{display:inline-flex;width:22px;height:22px;border:1px solid #D0D5DD;border-radius:6px;align-items:center;justify-content:center;font-weight:800;color:#5B6475;transition:transform .15s;} .lq-wk[open] .lq-chev{transform:rotate(90deg);} .lq-wl{flex:1;font-weight:700;font-size:13.5px;color:#16253B;} .lq-wr{font-weight:800;font-size:13.5px;white-space:nowrap;} .lq-wr.o{color:#8A4B12;} .lq-wr.g{color:#1F6B57;} .lq-wb{padding:4px 12px 12px;border-top:1px solid #EEF0F4;background:#FAFBFC;}
+    .lq-x{border:none;background:#FEF3F2;color:#B42318;border-radius:6px;padding:3px 7px;cursor:pointer;}
+    .lq-ed summary{cursor:pointer;font-size:12.5px;font-weight:700;color:#1E3A8A;margin-top:6px;}
+    @media(max-width:600px){.lq-top{grid-template-columns:1fr;}.lq-sep{display:none;}.lq-big{font-size:24px;}.lq-hd{font-size:22px;}}
+    .liq-chase{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 8px 8px;} .liq-chase .liq-k{background:#EFF6FF;border-color:#BFDBFE;}
+    .liq-er{display:flex;gap:5px;align-items:center;margin-top:5px;} .liq-er input{padding:6px;border:1px solid #D0D5DD;border-radius:6px;font-size:12px;min-width:0;font-family:inherit;} .liq-er input.n{flex:1 1 auto;width:auto!important;min-width:90px;} .liq-er input.a,.liq-er input.d,.liq-er select{flex:0 0 auto;} .liq-er select{width:auto!important;} .liq-er input.a,#liq-de{width:80px!important;} .liq-er input.d{width:52px!important;} .liq-er select{padding:6px;border:1px solid #D0D5DD;border-radius:6px;font-size:12px;} .liq-er button{border:none;background:#FEF3F2;color:#B42318;border-radius:6px;padding:5px 8px;cursor:pointer;}
+    .liq-b{flex:1;padding:8px;border:none;border-radius:8px;background:#0B5D3B;color:#fff;font-weight:800;cursor:pointer;font-family:inherit;} .liq-b2{padding:8px 10px;border:1px solid #D0D5DD;border-radius:8px;background:#fff;font-weight:700;cursor:pointer;font-family:inherit;}
+    @media(max-width:900px){.liq-top{grid-template-columns:repeat(2,minmax(0,1fr));}.liq-grid{grid-template-columns:1fr;}}
     .wd-ah{background:#0E1B3D;color:#fff;font-weight:900;font-size:17px;letter-spacing:.6px;padding:7px 14px;}
     .wd-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px;}
     .wd-c{border:1px solid #E3E6EC;border-radius:6px;overflow:hidden;font-size:12px;}
@@ -9332,6 +9361,7 @@ async function saveEditModal(){
     driverUser:driverUsername,
     driverName:newDriverName,
     payStatus:newPayStatus,
+    paidAt:liqPaidAt(t,newPayStatus),
     payNotes:newPayNotes,
     broker:newBroker,
     brokerFeePct:newBrokerFeePct,
@@ -9435,7 +9465,7 @@ function savePayStatus(id){
   const idx=trips.findIndex(t=>t.id===id);if(idx<0)return;
   const status=document.getElementById('ps-sel-'+id)?.value||'unpaid';
   const notes=document.getElementById('pn-'+id)?.value||'';
-  trips[idx]={...trips[idx],payStatus:status,payNotes:notes};
+  trips[idx]={...trips[idx],payStatus:status,paidAt:liqPaidAt(trips[idx],status),payNotes:notes};
   storeTrips(trips);
 
   // visual feedback
@@ -10388,6 +10418,171 @@ function dspMine(t){ if(!(currentUser&&currentUser.role==='dispatch')) return fa
   const b=' '+nz(t.broker)+' '; if(!b.trim()||/sin dispatcher/.test(b)) return false;
   const u=currentUser; const keys=[u.firstName, String(u.name||'').split(' ')[0], u.username].map(nz).filter(k=>k&&k.length>=3);
   return keys.some(k=>b.includes(' '+k+' ')||b.includes(' '+k)); }
+// ===== LIQUIDEZ (solo admin, dentro del Dashboard semanal) =====
+// Reglas: semana sáb–vie por fecha de entrega. Con factoring se cobra la misma semana (chofer 25%);
+// sin factoring se cobra la semana siguiente (chofer 30%), pero el chofer cobra en la semana de entrega.
+// Diésel: $2,500 estimado hasta que se registra el real.
+const LIQ_DEFAULT={dieselEst:2500,items:[
+  {n:'Aseguranza',a:3800,p:'m'},{n:'Pago de camión',a:900,p:'m'},{n:'Yeimy',a:1000,p:'w'},{n:'Rodrigo',a:800,p:'w'},
+  {n:'Mantenimiento (apartado)',a:300,p:'w'},{n:'Contadora',a:140,p:'w'},{n:'ELD',a:300,p:'m'},{n:'Teléfono',a:200,p:'m'}]};
+const LIQ_NOFAC_DEFAULT=['carolina logistics inc','ontrack transportation'];
+function liqLoad(){ const c=(typeof loadCompany==='function'?loadCompany():{})||{}; const l=c.liquidez; const r=(l&&Array.isArray(l.items))?l:JSON.parse(JSON.stringify(LIQ_DEFAULT)); if(!Array.isArray(r.noFac)) r.noFac=LIQ_NOFAC_DEFAULT.slice(); return r; }
+function liqBrokerKey(n){ return String(n||'').toLowerCase().replace(/\s+/g,' ').trim(); }
+function liqToggleNoFac(name){ const l=liqLoad(); const k=liqBrokerKey(name); l.noFac=l.noFac.includes(k)?l.noFac.filter(x=>x!==k):l.noFac.concat(k); liqSave(l); renderWeekDash(); }
+// Cuánto sale de un gasto fijo en la semana [st, st+6]: semanales completos; mensuales completos solo si su día del mes cae en la semana (sin día: repartido)
+function liqWeekCash(it,st){ const a=parseFloat(it.a)||0; if(it.p!=='m') return a; const d=parseInt(it.d,10); if(!(d>=1&&d<=31)) return a*12/52;
+  for(let i=0;i<7;i++){ const x=new Date(st); x.setDate(x.getDate()+i); const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate(); if(x.getDate()===Math.min(d,last)) return a; } return 0; }
+function liqSave(l){ const c=loadCompany()||{}; c.liquidez=l; saveCompanyData(c); }
+function liqWeekly(it){ const a=parseFloat(it.a)||0; return it.p==='m'?a*12/52:a; }
+function liqChaseSave(){
+  const v=parseFloat(document.getElementById('liq-chase').value);
+  if(isNaN(v)){ alert('Escribe el saldo de Chase'); return; }
+  const l=liqLoad(); l.chase={saldo:v,fecha:new Date().toISOString()}; liqSave(l); renderWeekDash();
+}
+// Fecha en que el viaje se marcó cobrado (para avisar que se actualice el saldo de Chase)
+function liqPaidAt(t,status){ if(status!=='paid') return null; return t.payStatus==='paid'&&t.paidAt?t.paidAt:new Date().toISOString(); }
+function liqNPAdd(key){
+  const n=(document.getElementById('lq-np-n').value||'').trim(), a=parseFloat(document.getElementById('lq-np-a').value);
+  const err=document.getElementById('lq-np-err');
+  if(!n||!(a>0)){ if(err) err.textContent='Escribe qué fue y el monto'; return; }
+  const l=liqLoad(); l.np=l.np||{}; (l.np[key]=l.np[key]||[]).push({n,a,at:new Date().toISOString()}); liqSave(l); renderWeekDash();
+}
+function liqNPDel(key,i){
+  const l=liqLoad(); if(!(l.np&&l.np[key])) return; l.np[key].splice(i,1); if(!l.np[key].length) delete l.np[key]; liqSave(l); renderWeekDash();
+}
+function liqGuardarSemana(){
+  const w=window._liqLast; if(!w) return;
+  const l=liqLoad(); const h=Array.isArray(l.hist)?l.hist.filter(x=>x.key!==w.key):[];
+  h.push({...w,savedAt:new Date().toISOString()}); h.sort((a,b)=>b.key.localeCompare(a.key));
+  l.hist=h; liqSave(l); renderWeekDash();
+}
+function liqBorrarSemana(key){
+  if(!confirm('¿Borrar el registro de esta semana?')) return;
+  const l=liqLoad(); l.hist=(l.hist||[]).filter(x=>x.key!==key); liqSave(l); renderWeekDash();
+}
+function liqEditSave(){
+  const rows=[...document.querySelectorAll('#liq-rows .liq-er')];
+  const items=rows.map(r=>{ const p=r.querySelector('.p').value, d=parseInt(r.querySelector('.d')?.value,10); const o={n:r.querySelector('.n').value.trim(),a:parseFloat(r.querySelector('.a').value)||0,p}; if(p==='m'&&d>=1&&d<=31) o.d=d; return o; }).filter(x=>x.n&&x.a>0);
+  const de=parseFloat(document.getElementById('liq-de').value)||0;
+  const old=liqLoad(); liqSave({dieselEst:de,items,chase:old.chase,hist:old.hist,np:old.np,noFac:old.noFac}); renderWeekDash();
+}
+function liqAddRow(){ const box=document.getElementById('liq-rows'); if(!box) return; box.insertAdjacentHTML('beforeend',liqRowHtml({n:'',a:'',p:'m'})); }
+function liqRowHtml(it){ return `<div class="liq-er"><input class="n" value="${rpEsc(it.n||'')}" placeholder="Gasto"><input class="a" type="number" min="0" value="${it.a===''?'':(parseFloat(it.a)||0)}" placeholder="$"><select class="p" onchange="this.parentNode.querySelector('.d').style.display=this.value==='m'?'':'none'"><option value="w"${it.p==='w'?' selected':''}>Semana</option><option value="m"${it.p==='m'?' selected':''}>Mes</option></select><input class="d" type="number" min="1" max="31" value="${it.d||''}" placeholder="Día" title="Día del mes en que se paga" style="width:52px;${it.p==='m'?'':'display:none;'}"><button type="button" onclick="this.parentNode.remove()">✕</button></div>`; }
+function wdLiquidezHtml(D,A,all,st,off){
+  if(!isAdminUser()) return '';
+  const L=liqLoad();
+  const M=v=>(v<0?'−$':'$')+Math.abs(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const E=s=>rpEsc(String(s||''));
+  const fd=d=>d.toLocaleDateString('es-US',{day:'numeric',month:'long'});
+  const rng=(a,b)=>a.getMonth()===b.getMonth()?a.getDate()+' al '+fd(b):fd(a)+' al '+fd(b);
+  const fijosProm=L.items.reduce((a,it)=>a+liqWeekly(it),0);
+  const fijos=L.items.reduce((a,it)=>a+liqWeekCash(it,st),0);
+  const isFac=c=>c.fact>0||c.factPct>0;
+  const unpaid=t=>t.payStatus!=='paid';
+  const brk=t=>(t.brokerName||t.broker||'Broker').trim();
+  const en=new Date(st); en.setDate(en.getDate()+6);
+  const ps=new Date(st); ps.setDate(ps.getDate()-7); const pe=new Date(st); pe.setDate(pe.getDate()-1);
+  const ns=new Date(st); ns.setDate(ns.getDate()+7); const ne=new Date(ns); ne.setDate(ne.getDate()+6);
+  const pf=rpLocalISO(ps), pt=rpLocalISO(pe), from=rpLocalISO(st);
+  const X=D.concat(A);
+  // Semana actual: factoring de esta semana + sin factoring de la semana pasada (solo lo que aún no se cobra)
+  const nowFac=X.filter(x=>isFac(x.c)&&unpaid(x.t));
+  const prevNo=all.filter(t=>t.tripStatus==='completed'&&repTripDate(t)>=pf&&repTripDate(t)<=pt&&unpaid(t)).map(t=>({t,c:wdTripCalc(t,null)})).filter(x=>!isFac(x.c));
+  // Próxima semana: sin factoring de esta semana
+  const nextNo=X.filter(x=>!isFac(x.c)&&unpaid(x.t));
+  // Por cobrar: entregadas antes de la semana pasada y sin cobrar
+  const older=all.filter(t=>t.tripStatus==='completed'&&unpaid(t)&&repTripDate(t)&&repTripDate(t)<pf).map(t=>({t,c:wdTripCalc(t,null)})).filter(x=>x.c.lv>0);
+  const sum=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
+  const inNow=sum(nowFac,x=>x.c.lv-x.c.fact)+sum(prevNo,x=>x.c.lv);
+  const choferes=sum(X,x=>x.c.driverPay);
+  const dReal=sum(X,x=>x.c.diesel), est=parseFloat(L.dieselEst)||0;
+  const useEst=dReal<=0||(off>=0&&A.length>0&&dReal<est);
+  const diesel=useEst?est:dReal;
+  const NP=(L.np&&L.np[rpLocalISO(st)])||[]; const noPrev=NP.reduce((a,x)=>a+(parseFloat(x.a)||0),0);
+  const dispatch=sum(X,x=>x.c.disp);
+  const wkTo=rpLocalISO(en);
+  const otros=(typeof loadCompanyExpenses==='function'?loadCompanyExpenses():[]).filter(e=>typeof OG_CATS!=='undefined'&&OG_CATS.includes(e.category)&&e.date>=from&&e.date<=wkTo).reduce((a,e)=>a+(parseFloat(e.amount)||0),0)
+    +(typeof loadExtras==='function'?loadExtras():[]).filter(e=>e.date>=from&&e.date<=wkTo).reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+  const gastos=choferes+dispatch+diesel+fijos+noPrev+otros;
+  const ch=L.chase&&!isNaN(parseFloat(L.chase.saldo))?L.chase:null;
+  const saldo=ch?parseFloat(ch.saldo):0;
+  const conIng=saldo+inNow, res=conIng-gastos;
+  window._liqLast={key:from,label:rng(st,en)+' '+en.getFullYear(),chase:ch?saldo:null,ingreso:inNow,gastos,choferes,dispatch,diesel,dieselEst:useEst,fijos,noPrevistos:noPrev,otros,fijosProm,resultado:res,proxima:sum(nextNo,x=>x.c.lv),
+    np:NP.map(x=>({n:x.n,a:parseFloat(x.a)||0})),
+    ing:nowFac.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv-x.c.fact,f:true})).concat(prevNo.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv,f:false}))),
+    prox:nextNo.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv}))};
+  const H=Array.isArray(L.hist)?L.hist:[]; const saved=H.find(x=>x.key===from);
+  const histHtml=`<div class="lq-card"><div class="lq-th"><b>Registro semanal</b><span>${H.length} semana${H.length!==1?'s':''}</span></div>
+    <button type="button" class="liq-b" style="width:100%;" onclick="liqGuardarSemana()">${saved?'Actualizar registro de esta semana':'Guardar semana'}</button>
+    ${saved?`<div class="lq-n" style="text-align:center;">Guardada el ${new Date(saved.savedAt).toLocaleString('es-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</div>`:''}
+    ${H.length?`<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:10px;"><button type="button" class="liq-b2" onclick="document.querySelectorAll('.lq-wk').forEach(d=>d.open=true)">Abrir todos</button><button type="button" class="liq-b2" onclick="document.querySelectorAll('.lq-wk').forEach(d=>d.open=false)">Cerrar todos</button></div>
+      ${H.map(x=>{ const ln=(l,v,neg)=>`<div class="lq-row"><div class="lq-l">${l}</div><div class="lq-v">${neg?'−':''}${M(Math.abs(v||0))}</div></div>`;
+        return `<details class="lq-wk"><summary><span class="lq-chev">›</span><span class="lq-wl">${E(x.label)}</span><span class="lq-wr ${x.resultado<0?'o':'g'}">${x.resultado<0?'Faltó ':'Sobró '}${M(Math.abs(x.resultado))}</span></summary>
+        <div class="lq-wb">
+          ${ln('Saldo Chase',x.chase==null?0:x.chase)}
+          <div class="lq-k" style="margin-top:8px;">Entró ${M(x.ingreso)}</div>${(x.ing||[]).map(i=>ln(E(i.b)+(i.rc?' #'+E(i.rc):'')+(i.f?' · factoring':''),i.a)).join('')||'<div class="lq-n">Sin ingresos.</div>'}
+          <div class="lq-k" style="margin-top:8px;">Gastos ${M(x.gastos)}</div>
+          ${ln('Choferes',x.choferes,1)}${x.dispatch?ln('Dispatch',x.dispatch,1):''}${ln('Diésel'+(x.dieselEst?' (estimado)':''),x.diesel,1)}${ln('Fijos',x.fijos,1)}${x.otros?ln('Otros gastos',x.otros,1):''}
+          ${(x.np||[]).map(n=>ln('No previsto: '+E(n.n),n.a,1)).join('')}
+          ${(x.prox||[]).length?`<div class="lq-k" style="margin-top:8px;">Para la semana siguiente ${M(x.proxima)}</div>${x.prox.map(i=>ln(E(i.b)+(i.rc?' #'+E(i.rc):''),i.a)).join('')}`:''}
+          <div class="lq-n" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><span>Guardada el ${new Date(x.savedAt).toLocaleString('es-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span><button type="button" class="lq-x" onclick="liqBorrarSemana('${x.key}')">Borrar</button></div>
+        </div></details>`; }).join('')}`:'<div class="lq-n" style="padding-top:8px;">Aún no hay semanas guardadas.</div>'}
+  </div>`;
+  const chT=ch?Date.parse(ch.fecha):0;
+  const cobr=all.filter(t=>t.payStatus==='paid'&&t.paidAt&&Date.parse(t.paidAt)>chT).map(t=>({t,c:wdTripCalc(t,null)}));
+  const cobrAmt=sum(cobr,x=>isFac(x.c)?x.c.lv-x.c.fact:x.c.lv);
+  const avisoHtml=cobr.length?`<div class="lq-card lq-aviso"><b>Cobrado después de tu último saldo: ${M(cobrAmt)}</b>
+    <div class="lq-n">${cobr.map(x=>E(brk(x.t))+(x.t.rc?' #'+E(x.t.rc):'')).join(', ')}. Ese dinero ya no sale en la proyección: actualiza tu saldo de Chase para que se vea.</div></div>`:'';
+  const row=(cls,l,v,note,plus)=>`<div class="lq-row"><div class="lq-l ${cls}">${l}</div><div class="lq-v ${cls}">${plus&&v>0?'+':''}${M(v)}</div></div>${note?`<div class="lq-n">${note}</div>`:''}`;
+  const incNow=[
+    ...nowFac.map(x=>row('g','Ingreso proyectado de '+E(brk(x.t)),x.c.lv-x.c.fact,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}Si el factoring fondea esta semana y retiene ${M(x.c.fact)} de los ${M(x.c.lv)}.`,true)),
+    ...prevNo.map(x=>row('g',E(brk(x.t))+' · Ingreso proyectado',x.c.lv,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}Entregada la semana pasada, sin factoring. Si paga en su plazo habitual.`,true))
+  ].join('<div class="lq-hr"></div>');
+  const det=`Choferes ${M(choferes)}${dispatch?' · Dispatch '+M(dispatch):''} · Diésel ${M(diesel)}${useEst?' (estimado)':''} · Fijos ${M(fijos)}${noPrev?' · No previstos '+M(noPrev):''}${otros?' · Otros gastos '+M(otros):''}`;
+  return `<div class="lq">
+  <div class="lq-hd">Proyección de liquidez</div>
+  <div class="lq-card lq-top">
+    <div><div class="lq-k">Saldo disponible en Chase</div><div class="lq-big">${ch?M(saldo):'—'}</div>
+      <div class="lq-n">${ch?'Saldo registrado el '+fd(new Date(ch.fecha)):'Escribe el saldo para proyectar'}</div>
+      <details class="lq-ed"><summary>Actualizar saldo</summary><div class="liq-er"><input id="liq-chase" class="n" type="number" step="0.01" value="${ch?saldo:''}" placeholder="0.00"><button type="button" class="liq-b" style="flex:0 0 auto;padding:7px 12px;" onclick="liqChaseSave()">Guardar</button></div></details></div>
+    <div class="lq-sep"></div>
+    <div><div class="lq-k">${res<0?'Faltante proyectado':'Sobrante proyectado'}</div><div class="lq-big ${res<0?'o':'g'}">${M(Math.abs(res))}</div><div class="lq-n">Al cierre del viernes ${fd(en)}</div></div>
+  </div>
+  ${avisoHtml}
+  <div class="lq-card">
+    <div class="lq-th"><b>${off===0?'Semana actual':'Semana seleccionada'}</b><span>${rng(st,en)}</span></div>
+    ${incNow||'<div class="lq-n" style="padding:8px 0;">No hay ingresos proyectados para esta semana.</div>'}
+    <div class="lq-hr"></div>
+    <div class="lq-row"><div class="lq-l b">Saldo más ingreso proyectado</div><div class="lq-v b">${M(conIng)}</div></div>
+    <div class="lq-row"><div class="lq-l">Gastos de la semana</div><div class="lq-v">−${M(gastos).replace('−','')}</div></div>
+    <div class="lq-n">${det}</div>
+    <div class="lq-n">El ${res<0?'faltante':'sobrante'} supone que estos gastos siguen pendientes.</div>
+    ${res<0?(()=>{ const Gw=sum(X,x=>x.c.lv); const dp=Gw>0&&diesel>0?Math.min(0.5,diesel/Gw):0.29; const prox=sum(nextNo,x=>x.c.lv); const despues=res+prox;
+      return `<div class="lq-meta2"><div class="lq-k">¿Cómo se cubre el faltante?</div>
+        <div class="lq-row"><div class="lq-l">La próxima semana entran (sin factoring)</div><div class="lq-v g">+${M(prox)}</div></div>
+        <div class="lq-row"><div class="lq-l b">Quedarías en</div><div class="lq-v ${despues>=0?'g':''}" style="${despues>=0?'':'color:#8A4B12;'}">${M(despues)}</div></div>
+        <div class="lq-n">Antes de los gastos de esa semana. El dinero llega una semana tarde; esta semana necesitas un puente de ${M(-res)}.</div>
+        <div class="lq-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #E3E6EC;"><div class="lq-l">O una carga nueva con factoring de</div><div class="lq-v">${M(-res/(1-0.25-0.0399-dp))}</div></div>
+        <div class="lq-n">Entregada antes del viernes, ya descontando chofer 25%, factoring y diésel (${(dp*100).toFixed(0)}% de lo cargado esta semana).</div></div>`; })():''}
+    <div class="lq-np"><div class="lq-k" style="margin-top:10px;">Gastos no previstos</div>
+      ${NP.map((x,i)=>`<div class="lq-row"><div class="lq-l">${E(x.n)}</div><div class="lq-v">−${M(parseFloat(x.a)).replace('−','')} <button type="button" class="lq-x" onclick="liqNPDel('${from}',${i})" aria-label="Quitar">✕</button></div></div>`).join('')}
+      <div class="liq-er"><input id="lq-np-n" class="n" placeholder="Qué fue (llanta, multa…)" oninput="document.getElementById('lq-np-err').textContent=''"><input id="lq-np-a" class="a" type="number" min="0" step="0.01" placeholder="$" oninput="document.getElementById('lq-np-err').textContent=''"><button type="button" class="liq-b" style="flex:0 0 auto;padding:7px 12px;background:#B42318;" onclick="liqNPAdd('${from}')">Agregar</button></div>
+      <div id="lq-np-err" style="font-size:12px;color:#B42318;"></div></div>
+  </div>
+  ${nextNo.length?`<div class="lq-card lq-next"><div class="lq-th"><b>Próxima semana</b><span>${rng(ns,ne)}</span></div>
+    ${nextNo.map(x=>{ const nf=L.noFac.includes(liqBrokerKey(brk(x.t))); return row('g',E(brk(x.t))+' · Ingreso proyectado',x.c.lv,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}${x.t.tripStatus==='completed'?'Carga entregada':'Si la carga se entrega esta semana'} y ${E(brk(x.t))} paga en su plazo habitual.`)
+      +`<div class="lq-n">${nf?'No acepta factoring.':'Con factoring entraría esta semana: '+M(x.c.lv*(1-0.0399))+'.'} <a href="#" onclick="event.preventDefault();liqToggleNoFac(${JSON.stringify(brk(x.t)).replace(/"/g,'&quot;')})" style="color:#1E3A8A;font-weight:700;">${nf?'Sí acepta':'No acepta factoring'}</a></div>`; }).join('<div class="lq-hr"></div>')}</div>`:''}
+  ${older.map(x=>`<div class="lq-card">${row('b',E(brk(x.t))+' · Cuenta por cobrar',x.c.lv,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}Carga entregada el ${fd(rpParse(repTripDate(x.t)))}. Fecha de pago por confirmar.`)}</div>`).join('')}
+  ${histHtml}
+  <div class="lq-card"><div class="lq-k">Gastos fijos que salen esta semana: ${M(fijos)} <span style="font-weight:500;">(promedio ${M(fijosProm)} por semana)</span></div>
+    ${L.items.map(it=>{ const c=liqWeekCash(it,st); const d=parseInt(it.d,10); return row('',E(it.n),c,it.p==='m'?M(parseFloat(it.a)||0)+' al mes · '+(d>=1?'se paga el día '+d+(c>0?' (esta semana)':''):'sin día: repartido por semana'):''); }).join('')}
+    <details class="lq-ed" id="liq-ed"><summary>Editar gastos fijos</summary>
+    <div id="liq-rows">${L.items.map(liqRowHtml).join('')}</div>
+    <div class="liq-er"><span style="flex:1;font-weight:700;">Diésel estimado / semana</span><input id="liq-de" type="number" min="0" value="${est}"></div>
+    <div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="liq-b2" onclick="liqAddRow()">+ Agregar</button><button type="button" class="liq-b" onclick="liqEditSave()">Guardar</button></div>
+  </details></div>
+</div>`;
+}
 function renderWeekDash(){
   const box=document.getElementById('wd'); if(!box) return;
   if(!wdAnchor) wdAnchor=new Date();
@@ -10486,6 +10681,7 @@ function renderWeekDash(){
     <div class="t5"><span>GANANCIA YENAVI</span><b>${M(NET)}</b><small>${A.length?'(provisional)':'(final)'}</small></div>`}
   </div>
 
+  ${DSP?'':wdLiquidezHtml(D,A,all,st,off)}
   <div class="wd-an">
     <div class="wd-ah">ANÁLISIS DE LA SEMANA</div>
     <div class="wd-grid">
@@ -10695,7 +10891,7 @@ async function updateDriverPayStatusInline(id,status){
 async function updatePayStatusInline(id,status){
   const trips=loadTrips();
   const idx=trips.findIndex(t=>t.id===id);if(idx<0)return;
-  trips[idx]={...trips[idx],payStatus:status};
+  trips[idx]={...trips[idx],payStatus:status,paidAt:liqPaidAt(trips[idx],status)};
   await storeTrips(trips);
   renderLog();
   renderHome();
@@ -15800,7 +15996,7 @@ function applyLang(){
     const tabBar=document.getElementById('tab-bar');
     if(tabBar){
       const tabDefs=currentUser.role==='admin'
-        ?[['home','🏠',t('tabHome')],['new','➕',t('tabNew')],['log','📋',t('tabLog')],['pagos','💳',t('tabPagos')],['summary','📊',t('tabSummary')],['business','💼',t('tabBusiness')],['ubicacion','📍',t('tabUbicacion')],['users','👥',t('tabUsers')]]
+        ?[['home','🏠',t('tabHome')],['new','➕',t('tabNew')],['log','📋',t('tabLog')],['pagos','💳',t('tabPagos')],['summary','📊',t('tabSummary')],['ubicacion','📍',t('tabUbicacion')],['users','👥',t('tabUsers')]]
         :[['home','🏠',t('tabHome')],['new','➕',t('tabNew')],['miviaje','🚚','Mi Viaje'],['gas','⛽','Gasolineras']];
       const activeTab=tabBar.querySelector('.tab.active');
       const activeId=activeTab?activeTab.getAttribute('data-id'):'home';
@@ -19860,9 +20056,9 @@ const ADMIN_SIDEBAR_ITEMS = [
   {id:'mantenimiento', icon:'🔧', label:'Mantenimiento', section:'Finanzas'},
   {id:'balance', icon:'🧮', label:'Balance General', section:'Finanzas'},
   {id:'otrosgastos', icon:'🧾', label:'Otros gastos', section:'Finanzas'},
-  {id:'semana',    icon:'📅', label:'Semana', section:'Finanzas'},
+  // 'Semana' quitada del menú (dic 2026): la reemplaza la Proyección de liquidez del Dashboard
   {id:'summary',   icon:'📊', label:'Resumen', section:'Finanzas'},
-  {id:'business',  icon:'💼', label:'Business', section:'Finanzas'},
+  // 'Business' quitada del menú (dic 2026): lo mismo está en Balance General
   {id:'reportes',  icon:'📑', label:'Reportes', section:'Finanzas'},
   {id:'mercado',   icon:'🗺️', label:'Análisis de mercado', section:'Finanzas'},
   {id:'users',     icon:'👥', label:'Usuarios', section:'Administración'},
@@ -21141,7 +21337,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-12-02a';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-07a';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

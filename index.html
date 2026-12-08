@@ -2110,7 +2110,7 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
     </div>
   </div>
 
-  <div class="page" id="page-liquidez"><div id="liq-page"></div></div>
+  <div class="page" id="page-liquidez"><div id="liq-page" data-no-tr></div></div>
 
   <div class="page" id="page-dashboard">
     <div id="wd"></div>
@@ -10466,8 +10466,14 @@ function liqEditSave(){
   const rows=[...document.querySelectorAll('#liq-rows .liq-er')];
   const items=rows.map(r=>{ const p=r.querySelector('.p').value, d=parseInt(r.querySelector('.d')?.value,10); const o={n:r.querySelector('.n').value.trim(),a:parseFloat(r.querySelector('.a').value)||0,p}; if(p==='m'&&d>=1&&d<=31) o.d=d; return o; }).filter(x=>x.n&&x.a>0);
   const de=parseFloat(document.getElementById('liq-de').value)||0;
-  const old=liqLoad(); liqSave({dieselEst:de,items,chase:old.chase,hist:old.hist,np:old.np,noFac:old.noFac}); renderLiquidez();
+  const old=liqLoad(); liqSave({dieselEst:de,items,chase:old.chase,hist:old.hist,np:old.np,noFac:old.noFac,dieselWk:old.dieselWk}); renderLiquidez();
 }
+function liqDieselSave(key){
+  const v=parseFloat(document.getElementById('lq-dsl').value);
+  if(isNaN(v)||v<0){ alert('Escribe el monto del diésel'); return; }
+  const l=liqLoad(); l.dieselWk=l.dieselWk||{}; l.dieselWk[key]=v; liqSave(l); renderLiquidez();
+}
+function liqDieselAuto(key){ const l=liqLoad(); if(l.dieselWk){ delete l.dieselWk[key]; } liqSave(l); renderLiquidez(); }
 function liqAddRow(){ const box=document.getElementById('liq-rows'); if(!box) return; box.insertAdjacentHTML('beforeend',liqRowHtml({n:'',a:'',p:'m'})); }
 function liqRowHtml(it){ return `<div class="liq-er"><input class="n" value="${rpEsc(it.n||'')}" placeholder="Gasto"><input class="a" type="number" min="0" value="${it.a===''?'':(parseFloat(it.a)||0)}" placeholder="$"><select class="p" onchange="this.parentNode.querySelector('.d').style.display=this.value==='m'?'':'none'"><option value="w"${it.p==='w'?' selected':''}>Semana</option><option value="m"${it.p==='m'?' selected':''}>Mes</option></select><input class="d" type="number" min="1" max="31" value="${it.d||''}" placeholder="Día" title="Día del mes en que se paga" style="width:52px;${it.p==='m'?'':'display:none;'}"><button type="button" onclick="this.parentNode.remove()">✕</button></div>`; }
 let liqAnchor=null;
@@ -10519,7 +10525,12 @@ function wdLiquidezHtml(D,A,all,st,off){
   const choferes=sum(X,x=>x.c.driverPay);
   const dReal=sum(X,x=>x.c.diesel), est=parseFloat(L.dieselEst)||0;
   const useEst=dReal<=0||(off>=0&&A.length>0&&dReal<est);
-  const diesel=useEst?est:dReal;
+  const dMan=L.dieselWk&&L.dieselWk[rpLocalISO(st)]!=null?parseFloat(L.dieselWk[rpLocalISO(st)]):null;
+  // Diésel cargado hasta el día del último saldo de Chase ya salió del banco: no se vuelve a restar
+  const chD=L.chase&&L.chase.fecha?rpLocalISO(new Date(L.chase.fecha)):'';
+  const dPaid=chD?sum(X,x=>(x.t.fuelLoads||[]).filter(f=>{ const ty=f.type||f.tipo||'diesel'; return ty!=='def'&&ty!=='otro'&&f.date&&f.date<=chD; }).reduce((a,f)=>a+(parseFloat(f.cost)||0),0)):0;
+  const dAuto=useEst?Math.max(0,est-dPaid):Math.max(0,dReal-dPaid);
+  const diesel=dMan!=null?dMan:dAuto;
   const NP=(L.np&&L.np[rpLocalISO(st)])||[]; const noPrev=NP.reduce((a,x)=>a+(parseFloat(x.a)||0),0);
   const dispatch=sum(X,x=>x.c.disp);
   const wkTo=rpLocalISO(en);
@@ -10529,7 +10540,7 @@ function wdLiquidezHtml(D,A,all,st,off){
   const ch=L.chase&&!isNaN(parseFloat(L.chase.saldo))?L.chase:null;
   const saldo=ch?parseFloat(ch.saldo):0;
   const conIng=saldo+inNow, res=conIng-gastos;
-  window._liqLast={key:from,label:rng(st,en)+' '+en.getFullYear(),chase:ch?saldo:null,ingreso:inNow,gastos,choferes,dispatch,diesel,dieselEst:useEst,fijos,noPrevistos:noPrev,otros,fijosProm,resultado:res,proxima:sum(nextNo,x=>x.c.lv),
+  window._liqLast={key:from,label:rng(st,en)+' '+en.getFullYear(),chase:ch?saldo:null,ingreso:inNow,gastos,choferes,dispatch,diesel,dieselEst:dMan==null&&useEst,dieselMan:dMan!=null,fijos,noPrevistos:noPrev,otros,fijosProm,resultado:res,proxima:sum(nextNo,x=>x.c.lv),
     np:NP.map(x=>({n:x.n,a:parseFloat(x.a)||0})),
     ing:nowFac.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv-x.c.fact,f:true})).concat(prevNo.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv,f:false}))),
     prox:nextNo.map(x=>({b:brk(x.t),rc:x.t.rc||'',a:x.c.lv}))};
@@ -10544,7 +10555,7 @@ function wdLiquidezHtml(D,A,all,st,off){
           ${ln('Saldo Chase',x.chase==null?0:x.chase)}
           <div class="lq-k" style="margin-top:8px;">Entró ${M(x.ingreso)}</div>${(x.ing||[]).map(i=>ln(E(i.b)+(i.rc?' #'+E(i.rc):'')+(i.f?' · factoring':''),i.a)).join('')||'<div class="lq-n">Sin ingresos.</div>'}
           <div class="lq-k" style="margin-top:8px;">Gastos ${M(x.gastos)}</div>
-          ${ln('Choferes',x.choferes,1)}${x.dispatch?ln('Dispatch',x.dispatch,1):''}${ln('Diésel'+(x.dieselEst?' (estimado)':''),x.diesel,1)}${ln('Fijos',x.fijos,1)}${x.otros?ln('Otros gastos',x.otros,1):''}
+          ${ln('Choferes',x.choferes,1)}${x.dispatch?ln('Dispatch',x.dispatch,1):''}${ln('Diésel'+(x.dieselMan?' (editado)':x.dieselEst?' (estimado)':''),x.diesel,1)}${ln('Fijos',x.fijos,1)}${x.otros?ln('Otros gastos',x.otros,1):''}
           ${(x.np||[]).map(n=>ln('No previsto: '+E(n.n),n.a,1)).join('')}
           ${(x.prox||[]).length?`<div class="lq-k" style="margin-top:8px;">Para la semana siguiente ${M(x.proxima)}</div>${x.prox.map(i=>ln(E(i.b)+(i.rc?' #'+E(i.rc):''),i.a)).join('')}`:''}
           <div class="lq-n" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><span>Guardada el ${new Date(x.savedAt).toLocaleString('es-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span><button type="button" class="lq-x" onclick="liqBorrarSemana('${x.key}')">Borrar</button></div>
@@ -10560,7 +10571,7 @@ function wdLiquidezHtml(D,A,all,st,off){
     ...nowFac.map(x=>row('g','Ingreso proyectado de '+E(brk(x.t)),x.c.lv-x.c.fact,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}Si el factoring fondea esta semana y retiene ${M(x.c.fact)} de los ${M(x.c.lv)}.`,true)),
     ...prevNo.map(x=>row('g',E(brk(x.t))+' · Ingreso proyectado',x.c.lv,`${x.t.rc?'#'+E(x.t.rc)+' · ':''}Entregada la semana pasada, sin factoring. Si paga en su plazo habitual.`,true))
   ].join('<div class="lq-hr"></div>');
-  const det=`Choferes ${M(choferes)}${dispatch?' · Dispatch '+M(dispatch):''} · Diésel ${M(diesel)}${useEst?' (estimado)':''} · Fijos ${M(fijos)}${noPrev?' · No previstos '+M(noPrev):''}${otros?' · Otros gastos '+M(otros):''}`;
+  const det=`Choferes ${M(choferes)}${dispatch?' · Dispatch '+M(dispatch):''} · Diésel ${M(diesel)}${dMan!=null?' (editado)':useEst?' (estimado)':''} · Fijos ${M(fijos)}${noPrev?' · No previstos '+M(noPrev):''}${otros?' · Otros gastos '+M(otros):''}`;
   return `<div class="lq">
   <div class="lq-hd">Proyección de liquidez</div>
   <div class="lq-card lq-top">
@@ -10578,6 +10589,10 @@ function wdLiquidezHtml(D,A,all,st,off){
     <div class="lq-row"><div class="lq-l b">Saldo más ingreso proyectado</div><div class="lq-v b">${M(conIng)}</div></div>
     <div class="lq-row"><div class="lq-l">Gastos de la semana</div><div class="lq-v">−${M(gastos).replace('−','')}</div></div>
     <div class="lq-n">${det}</div>
+    <details class="lq-ed"><summary>Editar diésel de esta semana</summary>
+      <div class="lq-n">${dMan!=null?'Puesto a mano. Automático: '+M(dAuto)+'.':(useEst?'Estimado de '+M(est)+(dReal>0?' (registrado en la app: '+M(dReal)+')':''):'Registrado en la app: '+M(dReal))+(dPaid>0?'. Ya salió del banco antes de tu saldo de Chase: '+M(dPaid)+', solo se resta lo que falta: '+M(dAuto):'')+'.'}</div>
+      <div class="liq-er"><input id="lq-dsl" class="n" type="number" min="0" step="0.01" value="${diesel.toFixed(2)}" placeholder="0.00"><button type="button" class="liq-b" style="flex:0 0 auto;padding:7px 12px;" onclick="liqDieselSave('${from}')">Guardar</button>${dMan!=null?`<button type="button" class="liq-b2" style="flex:0 0 auto;" onclick="liqDieselAuto('${from}')">Automático</button>`:''}</div>
+    </details>
     <div class="lq-n">El ${res<0?'faltante':'sobrante'} supone que estos gastos siguen pendientes.</div>
     ${res<0?(()=>{ const Gw=sum(X,x=>x.c.lv); const dp=Gw>0&&diesel>0?Math.min(0.5,diesel/Gw):0.29; const prox=sum(nextNo,x=>x.c.lv); const despues=res+prox;
       return `<div class="lq-meta2"><div class="lq-k">¿Cómo se cubre el faltante?</div>
@@ -21360,7 +21375,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-12-07b';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-08a';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{

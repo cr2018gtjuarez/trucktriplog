@@ -51,6 +51,91 @@
   }
 
   // =====================================================================
+  // 0) MI FIRMA DIGITAL (admin): se dibuja una vez y se usa en los documentos de la app
+  //    Firestore: signatures/<username> = {name, title, png, updatedAt}
+  // =====================================================================
+  var _sig = null, _sigUser = null, _sigPad = null;
+  async function sigGet(force){
+    var u = user(); if (!u || !u.username) return null;
+    if (!force && _sigUser === u.username && _sig !== null) return _sig || null;
+    var key = 'trucklog_sig_' + u.username, v = null;
+    try { v = JSON.parse(localStorage.getItem(key) || 'null'); } catch(e){}
+    var d = fb();
+    if (d){ try { var s = await d.collection('signatures').doc(u.username).get(); v = s.exists ? s.data() : null; try { if (v) localStorage.setItem(key, JSON.stringify(v)); else localStorage.removeItem(key); } catch(e){} } catch(e){} }
+    _sig = v && v.png ? v : false; _sigUser = u.username; return _sig || null;
+  }
+  function sigNow(){ var u = user(); return (u && _sigUser === u.username && _sig) ? _sig : null; }
+  window.sigGet = sigGet;
+  // Bloque de firma para documentos impresos (HTML). Si no hay firma guardada, deja la línea en blanco.
+  function sigBlockHtml(label){
+    var s = sigNow();
+    if (!s) return '<div class="sig"><div>' + esc(label) + ' (name / title)</div><div>Signature</div><div>Date</div></div>';
+    return '<div style="margin-top:26px;display:flex;gap:40px;align-items:flex-end;"><div style="flex:2;"><img src="' + s.png + '" style="height:54px;max-width:240px;object-fit:contain;display:block;">' +
+      '<div style="border-top:1px solid #111;padding-top:4px;font-size:11px;">' + esc(label) + ': <b>' + esc(s.name || '') + '</b>' + (s.title ? ', ' + esc(s.title) : '') + '</div></div>' +
+      '<div style="flex:1;"><div style="font-size:12px;padding-bottom:4px;">' + fd(today()) + '</div><div style="border-top:1px solid #111;padding-top:4px;font-size:11px;">Date</div></div></div>';
+  }
+  // Para los vouchers / settlements de index.html ("Authorized by")
+  window.sigAuthHtml = function(){
+    var s = sigNow();
+    if (!s) return '<div class="sig-name">Administrator</div>';
+    return '<img src="' + s.png + '" style="height:46px;max-width:200px;object-fit:contain;display:block;margin:-40px 0 2px;"><div class="sig-name">' + esc(s.name || 'Administrator') + '</div>' + (s.title ? '<div style="font-size:11px;color:#555;">' + esc(s.title) + '</div>' : '');
+  };
+  function padMount(cv){
+    var r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+    var ctx = cv.getContext('2d'); ctx.scale(k, k); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0F172A';
+    var pad = { cv: cv, ctx: ctx, has: false }, drawing = false, last = null;
+    var pt = function(e){ var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    cv.addEventListener('pointerdown', function(e){ drawing = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault(); });
+    cv.addEventListener('pointermove', function(e){ if (!drawing) return; var p = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; pad.has = true; e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev){ cv.addEventListener(ev, function(){ drawing = false; }); });
+    pad.clear = function(){ ctx.clearRect(0, 0, cv.width, cv.height); pad.has = false; };
+    // PNG sin fondo, recortado a la firma
+    pad.png = function(){
+      var W = cv.width, H = cv.height, data = ctx.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3] > 20){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 <= x0) return null; var m = 8 * k; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W, x1 + m); y1 = Math.min(H, y1 + m);
+      var w = x1 - x0, h = y1 - y0, sc = Math.min(1, 420 / w), o = document.createElement('canvas'); o.width = Math.round(w * sc); o.height = Math.round(h * sc);
+      o.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, o.width, o.height); return o.toDataURL('image/png');
+    };
+    return pad;
+  }
+  window.sigRender = async function(){
+    var box = $('sig-card'); if (!box) return;
+    var u = user(); if (!u || u.role !== 'admin'){ box.innerHTML = ''; box.style.display = 'none'; return; }
+    box.style.display = '';
+    var s = await sigGet(true), co = company();
+    var defName = (s && s.name) || (u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (u.name || ''));
+    box.innerHTML = '<div class="card"><div class="card-title">✍️ Mi firma digital</div>' +
+      '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:8px;">Fírmala una vez. La app la pone sola en la certificación del registro de accidentes, el archivo FMCSA de cada camión, los reportes de accidente y en "Authorized by" de los vouchers de drivers y dispatcher. Cada administrador tiene la suya.</div>' +
+      (s ? '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;"><img src="' + s.png + '" style="height:60px;max-width:240px;object-fit:contain;"><div style="font-size:12.5px;color:#111;"><b>' + esc(s.name || '') + '</b>' + (s.title ? '<br>' + esc(s.title) : '') + '<div style="font-size:11px;color:#64748B;">Guardada ' + fd(s.date || String(s.updatedAt || '').slice(0, 10)) + '</div></div></div>' : '<div style="font-size:12.5px;color:#B45309;font-weight:700;">Todavía no tienes firma guardada.</div>') +
+      '<div id="sig-edit" style="display:' + (s ? 'none' : 'block') + ';margin-top:10px;"><div class="g2"><div class="field"><label>Nombre</label><input id="sig-name" value="' + esc(defName) + '"/></div><div class="field"><label>Cargo</label><input id="sig-title" value="' + esc((s && s.title) || 'Owner / Safety Manager') + '"/></div></div>' +
+      '<label style="display:block;font-size:11px;font-weight:700;color:var(--text3);margin-top:6px;">FIRMA CON EL DEDO O EL MOUSE</label><canvas id="sig-pad" style="width:100%;max-width:520px;height:160px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas>' +
+      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="sigSave(this)">Guardar firma</button><button class="btn-sm" onclick="sigPadClear()">Borrar</button>' + (s ? '<button class="btn-sm" onclick="sigRender()">Cancelar</button>' : '') + '</div></div>' +
+      (s ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="sigEdit()">✏️ Cambiar firma</button><button class="btn-sm btn-red-sm" onclick="sigDelete()">Quitar</button></div>' : '') + '</div>';
+    _sigPad = null; if (!s) setTimeout(function(){ var cv = $('sig-pad'); if (cv) _sigPad = padMount(cv); }, 30);
+  };
+  window.sigEdit = function(){ var e = $('sig-edit'); if (!e) return; e.style.display = 'block'; setTimeout(function(){ var cv = $('sig-pad'); if (cv) _sigPad = padMount(cv); }, 30); };
+  window.sigPadClear = function(){ if (_sigPad) _sigPad.clear(); };
+  window.sigSave = async function(btn){
+    var u = user(); if (!u) return;
+    if (!_sigPad || !_sigPad.has){ alert('Firma en el cuadro blanco.'); return; }
+    var name = ($('sig-name').value || '').trim(), title = ($('sig-title').value || '').trim();
+    if (!name){ alert('Escribe tu nombre.'); return; }
+    var png = _sigPad.png(); if (!png){ alert('Firma en el cuadro blanco.'); return; }
+    var rec = { name: name, title: title, png: png, updatedAt: new Date().toISOString(), date: today() };
+    var d = fb(); if (!d){ alert('Necesitas internet para guardar la firma.'); return; }
+    if (btn){ btn.disabled = true; btn.textContent = 'Guardando…'; }
+    try { await d.collection('signatures').doc(u.username).set(rec); _sig = rec; _sigUser = u.username; try { localStorage.setItem('trucklog_sig_' + u.username, JSON.stringify(rec)); } catch(e){} toast('✓ Firma guardada'); sigRender(); }
+    catch(e){ alert('No se pudo guardar: ' + (e.message || e)); if (btn){ btn.disabled = false; btn.textContent = 'Guardar firma'; } }
+  };
+  window.sigDelete = async function(){
+    var u = user(); if (!u || !confirm('¿Quitar tu firma guardada? Los documentos ya firmados no cambian.')) return;
+    var d = fb(); if (!d) return;
+    try { await d.collection('signatures').doc(u.username).delete(); _sig = false; try { localStorage.removeItem('trucklog_sig_' + u.username); } catch(e){} sigRender(); } catch(e){ alert('No se pudo quitar: ' + (e.message || e)); }
+  };
+
+  // =====================================================================
   // 1) ARCHIVO DE MANTENIMIENTO POR CAMIÓN (49 CFR 396.3)
   // =====================================================================
   var SCHED_KEY = 'trucklog_maint_schedule';
@@ -172,6 +257,7 @@
   window.fmPrint = async function(id){
     var t = trucks().find(function(x){ return String(x.id) === String(id); }); if (!t) return;
     try { await truckDocsSync(); } catch(e){}
+    try { await sigGet(); } catch(e){}
     var S = schedLoad();
     var recs = maint().filter(function(m){ return String(m.truckId) === String(t.id); }).sort(function(a, b){ return (a.date || '').localeCompare(b.date || ''); });
     var row = function(k, v){ return '<tr><th style="width:34%;">' + k + '</th><td>' + (v ? esc(v) : '<i style="color:#999;">—</i>') + '</td></tr>'; };
@@ -193,7 +279,7 @@
         recs.map(function(r){ return '<tr><td>' + fd(r.date) + '</td><td>' + (num(r.mileage) ? num(r.mileage).toLocaleString('en-US') : '') + '</td><td>' + esc(r.category || '') + '</td><td>' + esc(r.description || '') + (r.receiptDriveLink ? ' <span class="small">(receipt on file)</span>' : '') + '</td><td>' + esc(r.vendor || '') + '</td><td class="r">' + (num(r.cost) ? '$' + num(r.cost).toFixed(2) : '') + '</td></tr>'; }).join('') + '</table>'
         : '<p>No inspection, repair or maintenance records entered yet.</p>') +
       '<p class="small" style="margin-top:14px;">Records retained where the vehicle is housed or maintained for 1 year, and for 6 months after the vehicle leaves the motor carrier\'s control (49 CFR 396.3(c)). Annual inspection reports are kept 14 months (396.21) and roadside inspection reports 12 months (396.9).</p>' +
-      '<div class="sig"><div>Prepared by (name / title)</div><div>Signature</div><div>Date</div></div>';
+      sigBlockHtml('Prepared by');
     printHtml('Maintenance file ' + (t.unitNo || t.name), body);
   };
 
@@ -365,7 +451,7 @@
     var L = all.filter(function(a){ return accRecordable(a) && (a.date || '') >= from3; }).sort(function(a, b){ return (a.date || '').localeCompare(b.date || ''); });
     var certPrintHtml = async function(all){
       var C = await certLoad(true), M = monthsFromStart().filter(function(k){ return C[k]; });
-      if (!M.length) return '<div class="sig"><div>Certified by (name / title)</div><div>Signature</div><div>Date</div></div>';
+      if (!M.length){ try { await sigGet(); } catch(e){} return sigBlockHtml('Certified by'); }
       return '<h2>Certification of accident register</h2><p class="small">Each month listed below, the named official reviewed this accident register and certified that it is complete and accurate, and that the motor carrier maintains the register and copies of required accident reports (49 CFR 390.15). Register maintained since ' + mLabel(CERT_START, true) + '.</p>' +
         '<table><tr><th>Month</th><th style="width:80px;">DOT-recordable accidents</th><th>Certified by</th><th style="width:80px;">Date signed</th><th style="width:150px;">Signature</th></tr>' +
         M.map(function(k){ var c = C[k]; return '<tr><td>' + mLabel(k, true) + '</td><td>' + (c.dot || 0) + '</td><td>' + esc(c.name || '') + (c.title ? ', ' + esc(c.title) : '') + '</td><td>' + fd(c.signedDate || String(c.signedAt || '').slice(0, 10)) + '</td><td>' + (c.signature ? '<img src="' + c.signature + '" style="height:38px;max-width:140px;object-fit:contain;">' : '') + '</td></tr>'; }).join('') + '</table>';
@@ -380,6 +466,7 @@
   };
   window.accPrintOne = async function(id){
     var a = (await accLoad()).find(function(x){ return String(x.id) === String(id); }); if (!a) return;
+    try { await sigGet(); } catch(e){}
     var row = function(k, v){ return '<tr><th style="width:36%;">' + k + '</th><td>' + (v === '' || v == null ? '<i style="color:#999;">—</i>' : esc(v)) + '</td></tr>'; };
     var yn = function(v){ return v === 'yes' ? 'Yes' : v === 'unsure' ? 'Unknown' : 'No'; };
     var body = coHeader('ACCIDENT REPORT', (accRecordable(a) ? 'DOT-recordable accident' : 'Incident — not DOT-recordable') + ' · Printed ' + fd(today())) +
@@ -389,13 +476,14 @@
       '<h2>Police and other party</h2><table>' + row('Police at scene', yn(a.police)) + row('Police agency', a.policeAgency) + row('Police report number', a.policeReport) + row('Citation issued to our driver', yn(a.citation)) +
       row('Other driver', a.otherParty) + row('Other vehicle plate', a.otherPlate) + row('Other insurance / policy', [a.otherInsurance, a.otherPolicy].filter(Boolean).join(' · ')) + '</table>' +
       '<h2>Insurance and cost</h2><table>' + row('Claim number', a.claimNo) + row('Claim status', { open: 'Open', closed: 'Closed', none: 'No claim' }[a.claimStatus] || '') + row('Repair cost', num(a.repairCost) ? '$' + num(a.repairCost).toFixed(2) : '') + row('Deductible', num(a.deductible) ? '$' + num(a.deductible).toFixed(2) : '') + row('Days out of service', a.daysOut) + '</table>' +
-      ((a.files && a.files.length) ? '<h2>Photos and documents on file</h2><ul>' + a.files.map(function(f){ return '<li>' + esc(f.name || 'file') + ' — <a href="' + esc(f.link) + '">' + esc(f.link) + '</a></li>'; }).join('') + '</ul>' : '');
+      ((a.files && a.files.length) ? '<h2>Photos and documents on file</h2><ul>' + a.files.map(function(f){ return '<li>' + esc(f.name || 'file') + ' — <a href="' + esc(f.link) + '">' + esc(f.link) + '</a></li>'; }).join('') + '</ul>' : '') +
+      sigBlockHtml('Reviewed by');
     printHtml('Accident ' + fd(a.date), body);
   };
 
   // ---------- CERTIFICACIÓN MENSUAL DEL REGISTRO (constancia firmada de que se lleva el registro, aunque sea en ceros) ----------
   var CERT_START = '2026-07';
-  var _certs = null, _certsAt = 0, _certPending = null, _certSig = null;
+  var _certs = null, _certsAt = 0, _certPending = null, _certSig = null, _certUseSaved = false;
   var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function monthsFromStart(){ var out = [], p = CERT_START.split('-'), y = +p[0], m = +p[1], now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
@@ -430,37 +518,32 @@
     var all = await accLoad(), C = await certLoad(), cur = today().slice(0, 7);
     var months = which === 'pend' ? monthsFromStart().filter(function(k){ return !C[k] && k < cur; }) : [which];
     if (!months.length) return; _certPending = months;
-    var u = user() || {}, co = company();
-    var myName = u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (co.ownerName || 'Leonardo Juarez');
+    var u = user() || {}, co = company(), saved = await sigGet();
+    var myName = (saved && saved.name) || (u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (co.ownerName || 'Leonardo Juarez'));
     var rows = months.map(function(k){ var s = monthStats(all, k); return '<li><span style="text-transform:capitalize;">' + mLabel(k) + '</span>: <b>' + (s.dot ? s.dot + ' accidente' + (s.dot !== 1 ? 's' : '') + ' DOT' : 'sin accidentes DOT') + '</b>' + (s.inc ? ' · ' + s.inc + ' incidente(s)' : '') + '</li>'; }).join('');
     var ov = document.createElement('div'); ov.id = 'cert-ov';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;';
     ov.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text,#111);border-radius:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:16px;box-sizing:border-box;">' +
       '<div style="font-size:16px;font-weight:900;margin-bottom:6px;">✍️ Certificar el registro de accidentes</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5;">' + rows + '</ul>' +
       '<div style="font-size:12.5px;background:var(--bg3,#F8FAFC);border:1px solid var(--border,#E5E7EB);border-radius:10px;padding:9px 10px;line-height:1.45;">Certifico que revisé el registro de accidentes de ' + esc(coName()) + ' (USDOT ' + esc(coDot()) + ') de ' + (months.length > 1 ? 'estos meses' : 'este mes') + ', que está completo y correcto, y que la compañía lleva este registro y guarda las copias de los reportes como pide 49 CFR 390.15.</div>' +
-      '<div class="g2" style="margin-top:10px;"><div class="field"><label>Nombre</label><input id="cert-name" value="' + esc(myName) + '"/></div><div class="field"><label>Cargo</label><input id="cert-title" value="Owner / Safety Manager"/></div></div>' +
-      '<label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);margin-top:8px;">FIRMA CON EL DEDO O EL MOUSE</label>' +
-      '<canvas id="cert-sig" style="width:100%;height:150px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas>' +
-      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button class="btn-save" style="width:auto;padding:10px 20px;margin:0;" onclick="certSave(this)">Firmar y certificar</button><button class="btn-sm" onclick="certSigClear()">Borrar firma</button><button class="btn-sm" onclick="certClose()">Cancelar</button></div></div>';
+      '<div class="g2" style="margin-top:10px;"><div class="field"><label>Nombre</label><input id="cert-name" value="' + esc(myName) + '"/></div><div class="field"><label>Cargo</label><input id="cert-title" value="' + esc((saved && saved.title) || 'Owner / Safety Manager') + '"/></div></div>' +
+      (saved ? '<div id="cert-saved" style="margin-top:8px;"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);">TU FIRMA GUARDADA</label><div style="background:#fff;border:2px solid #16A34A;border-radius:12px;padding:8px;text-align:center;"><img src="' + saved.png + '" style="height:70px;max-width:100%;object-fit:contain;"></div><a href="#" onclick="certHand();return false;" style="font-size:12px;">Firmar a mano esta vez</a></div>' : '') +
+      '<div id="cert-hand" style="display:' + (saved ? 'none' : 'block') + ';"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);margin-top:8px;">FIRMA CON EL DEDO O EL MOUSE</label>' +
+      '<canvas id="cert-sig" style="width:100%;height:150px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button class="btn-save" style="width:auto;padding:10px 20px;margin:0;" onclick="certSave(this)">Firmar y certificar</button><button class="btn-sm" id="cert-clear" style="display:' + (saved ? 'none' : '') + ';" onclick="certSigClear()">Borrar firma</button><button class="btn-sm" onclick="certClose()">Cancelar</button></div></div>';
+    _certUseSaved = !!saved;
     document.body.appendChild(ov);
-    var cv = $('cert-sig'), r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
-    cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
-    var ctx = cv.getContext('2d'); ctx.scale(k, k); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0F172A';
-    var drawing = false, last = null; _certSig = { cv: cv, ctx: ctx, has: false };
-    var pt = function(e){ var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
-    cv.addEventListener('pointerdown', function(e){ drawing = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault(); });
-    cv.addEventListener('pointermove', function(e){ if (!drawing) return; var p = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; _certSig.has = true; e.preventDefault(); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev){ cv.addEventListener(ev, function(){ drawing = false; }); });
+    _certSig = saved ? null : padMount($('cert-sig'));
   };
-  window.certSigClear = function(){ if (!_certSig) return; _certSig.ctx.clearRect(0, 0, _certSig.cv.width, _certSig.cv.height); _certSig.has = false; };
+  window.certHand = function(){ _certUseSaved = false; $('cert-saved').style.display = 'none'; $('cert-hand').style.display = 'block'; $('cert-clear').style.display = ''; _certSig = padMount($('cert-sig')); };
+  window.certSigClear = function(){ if (_certSig) _certSig.clear(); };
   window.certClose = function(){ var o = $('cert-ov'); if (o) o.remove(); _certSig = null; _certPending = null; };
   window.certSave = async function(btn){
-    if (!_certSig || !_certSig.has){ alert('Firma en el cuadro blanco.'); return; }
+    var saved = sigNow(), sig = null;
+    if (_certUseSaved && saved) sig = saved.png;
+    else { if (!_certSig || !_certSig.has){ alert('Firma en el cuadro blanco.'); return; } sig = _certSig.png(); if (!sig){ alert('Firma en el cuadro blanco.'); return; } }
     var name = ($('cert-name').value || '').trim(), title = ($('cert-title').value || '').trim();
     if (!name){ alert('Escribe tu nombre.'); return; }
-    var sc = document.createElement('canvas'), src = _certSig.cv; sc.width = 360; sc.height = Math.round(360 * src.height / src.width);
-    var c2 = sc.getContext('2d'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, sc.width, sc.height); c2.drawImage(src, 0, 0, sc.width, sc.height);
-    var sig = sc.toDataURL('image/png');
     var d = fb(); if (!d){ alert('Sin conexión.'); return; }
     if (btn){ btn.disabled = true; btn.textContent = 'Guardando…'; }
     try {
@@ -553,5 +636,7 @@
   setTimeout(function(){
     try { if (typeof _currentSidebarId !== 'undefined'){ if (_currentSidebarId === 'accidentes') accRender(); if (_currentSidebarId === 'accidente') accDriverRender(); if (_currentSidebarId === 'mantenimiento') fmRender(); } } catch(e){}
   }, 0);
+  // Carga la firma del admin en cuanto entra (para que los vouchers ya la traigan)
+  (function sigPreload(n){ try { var u = user(); if (u && u.role === 'admin' && fb()){ sigGet(); return; } } catch(e){} if (n < 60) setTimeout(function(){ sigPreload(n + 1); }, 3000); })(0);
   window.accRecordable = accRecordable; window.accLoad = accLoad;
 })();

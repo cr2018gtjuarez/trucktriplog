@@ -3259,6 +3259,7 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
 
   <!-- USUARIOS -->
   <div class="page" id="page-users">
+    <div id="sig-card" data-no-tr></div>
     <div class="card"><div class="card-title">Usuarios registrados</div><div id="user-list"></div></div>
     <div class="card">
       <div class="card-title">Agregar nuevo usuario</div>
@@ -19738,7 +19739,7 @@ function generarPDF(){
     </div>
     <div class="sig-box">
       <div class="sig-label">Authorized by</div>
-      <div class="sig-name">Administrator</div>
+      ${(typeof sigAuthHtml==='function')?sigAuthHtml():'<div class="sig-name">Administrator</div>'}
     </div>
   </div>
 
@@ -20071,7 +20072,7 @@ function generarDispatcherPDF(){
     </div>
     <div class="sig-box">
       <div class="sig-label">Authorized by</div>
-      <div class="sig-name">Administrator</div>
+      ${(typeof sigAuthHtml==='function')?sigAuthHtml():'<div class="sig-name">Administrator</div>'}
     </div>
   </div>
 
@@ -20200,7 +20201,7 @@ function sidebarNav(id){
   if(id==='log') renderLog();
   if(id==='dhome') renderDispatchHome();
   if(id==='summary') renderSummary();
-  if(id==='users') renderUsers();
+  if(id==='users'){ renderUsers(); try{ if(typeof sigRender==='function') sigRender(); }catch(e){} }
   if(id==='pagos') renderPagos();
   if(id==='gas') renderGas();
   if(id==='miviaje') renderMiViaje();
@@ -21441,6 +21442,6 @@ setTimeout(appVerShow,1500);
 <script src="voz.js?v=21" defer></script>
 <script src="pod-check.js?v=1" defer></script>
 <script src="solicitud.js?v=6" defer></script>
-<script src="registros.js?v=2" defer></script>
+<script src="registros.js?v=3" defer></script>
 </body>
 </html>

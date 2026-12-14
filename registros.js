@@ -33,15 +33,34 @@
     el.textContent = msg; document.body.appendChild(el); setTimeout(function(){ el.remove(); }, 3000);
   }
   function printHtml(title, body){
+    var w = window.open('', '_blank');
+    if (!w){ alert('El navegador bloqueó la ventana para imprimir. Permite ventanas emergentes para esta página.'); return; }
+    w.document.write(docHtml(title, body, true)); w.document.close();
+  }
+  // Convierte el documento en un PDF (Blob) con html2pdf, en un iframe escondido
+  async function pdfFromBody(title, body){
+    var fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:816px;height:1056px;border:0;'; document.body.appendChild(fr);
+    try {
+      var doc = fr.contentDocument; doc.open(); doc.write(docHtml(title, body, false)); doc.close();
+      await new Promise(function(ok, ko){ var sc = doc.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; sc.onload = function(){ ok(); }; sc.onerror = function(){ ko(new Error('no se pudo cargar el generador de PDF')); }; doc.head.appendChild(sc); });
+      await new Promise(function(r){ setTimeout(r, 400); });
+      return await fr.contentWindow.html2pdf().set({ margin: 28, image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 2, windowWidth: 700, scrollX: 0, scrollY: 0, x: 0, y: 0, backgroundColor: '#ffffff' }, jsPDF: { unit: 'pt', format: 'letter' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.sig'] } }).from(doc.getElementById('pdfroot')).outputPdf('blob');
+    } finally { fr.remove(); }
+  }
+  function blobToDataUrl(b){ return new Promise(function(ok, ko){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = ko; r.readAsDataURL(b); }); }
+  async function shareOrDownload(blob, name){
+    var file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){ try { await navigator.share({ files: [file], title: name }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function docHtml(title, body, withPrint){
     var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(title) + '</title><style>' +
       'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:28px;font-size:12px;}h1{font-size:18px;margin:0;}h2{font-size:13px;margin:18px 0 6px;padding-bottom:3px;border-bottom:2px solid #0E1B3D;text-transform:uppercase;letter-spacing:.4px;}' +
       'table{width:100%;border-collapse:collapse;}th,td{border:1px solid #999;padding:5px 6px;text-align:left;vertical-align:top;}th{background:#E8ECF4;font-size:11px;}' +
       '.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0E1B3D;padding-bottom:8px;margin-bottom:10px;}.small{font-size:10.5px;color:#444;}.r{text-align:right;}' +
       '.sig{margin-top:34px;display:flex;gap:40px;}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:11px;}@media print{body{margin:14mm;}button{display:none;}}' +
-      '</style></head><body>' + body + '<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>';
-    var w = window.open('', '_blank');
-    if (!w){ alert('El navegador bloqueó la ventana para imprimir. Permite ventanas emergentes para esta página.'); return; }
-    w.document.write(html); w.document.close();
+      '</style></head><body' + (withPrint ? '' : ' style="margin:0;"') + '>' + (withPrint ? body : '<div id="pdfroot" style="width:700px;padding:0;margin:0;">' + body + '</div>') + (withPrint ? '<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>' : '') + '</body></html>';
+    return html;
   }
   function coHeader(title, sub){
     var co = company();
@@ -488,7 +507,8 @@
       }).join('') : '<div class="empty">' + (all.length ? 'Nada con este filtro.' : 'Sin accidentes registrados. Si llega una auditoría, imprime el Accident Register en ceros.') + '</div>') + '</div>';
     box.innerHTML = html;
   };
-  window.accPrintRegister = async function(){
+  window.accPrintRegister = async function(){ printHtml('Accident Register', await registerBody()); };
+  async function registerBody(){
     var all = await accLoad(true), from3 = threeYearsAgo(), to = today(); if (CERT_START + '-01' > from3) from3 = CERT_START + '-01';
     var L = all.filter(function(a){ return accRecordable(a) && (a.date || '') >= from3; }).sort(function(a, b){ return (a.date || '').localeCompare(b.date || ''); });
     var certPrintHtml = async function(all){
@@ -504,7 +524,30 @@
         : '<tr><td colspan="8" style="text-align:center;padding:18px;font-weight:700;">No DOT-recordable accidents during this period.</td></tr>') + '</table>' +
       '<p class="small" style="margin-top:10px;">Accident (49 CFR 390.5): an occurrence involving a commercial motor vehicle operating on a highway in interstate or intrastate commerce which results in a fatality; bodily injury to a person who, as a result of the injury, immediately receives medical treatment away from the scene; or one or more motor vehicles incurring disabling damage requiring them to be towed from the scene. Records are kept for 3 years after the date of each accident.</p>' +
       await certPrintHtml(all);
-    printHtml('Accident Register', body);
+    return body;
+  }
+  // PDF de respaldo del Accident Register (con las certificaciones firmadas): se guarda en Drive y se puede descargar
+  window.accRegisterPdf = async function(btn, opts){
+    opts = opts || {}; var old = btn ? btn.textContent : '';
+    if (btn){ btn.disabled = true; btn.textContent = '⏳ Armando PDF…'; }
+    try {
+      var body = await registerBody(), blob = await pdfFromBody('Accident Register', body);
+      var name = 'Accident_Register_YENAVI_' + today() + '.pdf', link = '', id = '';
+      if (btn) btn.textContent = '☁️ Guardando en Drive…';
+      try { var r = await uploadReceiptToDrive('FMCSA_Accident_Register', await blobToDataUrl(blob)); id = r.id; link = r.webViewLink || ('https://drive.google.com/file/d/' + r.id + '/view'); } catch(e){ console.warn('pdf drive', e); }
+      var d = fb();
+      if (d && link){
+        var info = { link: link, id: id, name: name, date: today(), at: new Date().toISOString(), by: (user() || {}).username || '' };
+        try { await d.collection('data').doc('accidentRegisterPdf').set(clean(info)); } catch(e){}
+        var C = await certLoad(true);
+        for (var k in C){ if (!C[k].pdfLink){ try { await d.collection('accidentCerts').doc(k).set(Object.assign({}, C[k], { pdfLink: link, pdfDate: today() })); } catch(e){} } }
+        _certsAt = 0; _regPdf = info;
+      }
+      if (!opts.auto) await shareOrDownload(blob, name);
+      toast(link ? '✓ PDF guardado en Drive' + (opts.auto ? '' : ' y listo para descargar') : (opts.auto ? 'No se pudo guardar el PDF en Drive. Usa "PDF de respaldo".' : '✓ PDF listo (no se pudo guardar en Drive)'), link ? '#16A34A' : '#B45309');
+      accRender(true);
+    } catch(e){ alert('No se pudo armar el PDF: ' + (e.message || e)); }
+    finally { if (btn){ btn.disabled = false; btn.textContent = old; } }
   };
   window.accPrintOne = async function(id){
     var a = (await accLoad()).find(function(x){ return String(x.id) === String(id); }); if (!a) return;
@@ -539,13 +582,17 @@
     try { var s = await d.collection('accidentCerts').get(); var o = {}; s.forEach(function(x){ o[x.id] = x.data(); }); _certs = o; _certsAt = Date.now(); } catch(e){ console.warn('accidentCerts', e); }
     return _certs || {};
   }
+  var _regPdf = null;
+  async function regPdfLoad(){ if (_regPdf) return _regPdf; var d = fb(); if (!d) return null; try { var s = await d.collection('data').doc('accidentRegisterPdf').get(); _regPdf = s.exists ? s.data() : false; } catch(e){} return _regPdf || null; }
   async function certHtml(all){
-    var C = await certLoad(), M = monthsFromStart(), cur = today().slice(0, 7);
+    var C = await certLoad(), M = monthsFromStart(), cur = today().slice(0, 7), P = await regPdfLoad();
     var pend = M.filter(function(k){ return !C[k] && k < cur; });
     var stale = M.filter(function(k){ var c = C[k]; if (!c) return false; var s = monthStats(all, k); return s.dot !== c.dot || s.inc !== c.inc; });
     return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div class="card-title" style="margin:0;">✍️ Certificación del registro</div>' +
       '<div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.45;max-width:620px;">Cada mes firmas que revisaste el registro y que está completo, aunque no haya accidentes. Así queda constancia de que la compañía lleva el registro desde ' + mLabel(CERT_START) + '. Las firmas salen en el Accident Register impreso.</div></div>' +
-      (pend.length ? '<button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="certOpen(\'pend\')">✍️ Certificar ' + pend.length + ' mes' + (pend.length !== 1 ? 'es' : '') + ' pendiente' + (pend.length !== 1 ? 's' : '') + '</button>' : '') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + (pend.length ? '<button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="certOpen(\'pend\')">✍️ Certificar ' + pend.length + ' mes' + (pend.length !== 1 ? 'es' : '') + ' pendiente' + (pend.length !== 1 ? 's' : '') + '</button>' : '') +
+      (Object.keys(C).length ? '<button class="btn-sm" onclick="accRegisterPdf(this)">📄 PDF de respaldo</button>' : '') + '</div></div>' +
+      (P && P.link ? '<div style="font-size:12px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:6px 9px;margin-top:8px;">📄 Último PDF de respaldo: <a href="' + esc(P.link) + '" target="_blank" rel="noopener" style="font-weight:700;">' + esc(P.name || 'Accident Register') + '</a> · guardado en Drive el ' + fd(P.date) + '</div>' : (Object.keys(C).length ? '<div style="font-size:12px;color:#B45309;margin-top:8px;">Todavía no hay PDF de respaldo. Toca "📄 PDF de respaldo".</div>' : '')) +
       (stale.length ? '<div style="font-size:12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 9px;margin-top:8px;">⚠️ Cambiaron los accidentes de ' + stale.map(function(k){ return mLabel(k); }).join(', ') + ' después de firmar. Vuelve a certificar ese mes.</div>' : '') +
       '<div style="margin-top:8px;">' + M.slice().reverse().map(function(k){
         var c = C[k], s = monthStats(all, k), isCur = k === cur, chg = c && (s.dot !== c.dot || s.inc !== c.inc);
@@ -592,7 +639,8 @@
       var all = await accLoad(true), u = user() || {}, now = new Date().toISOString();
       for (var k of _certPending){ var s = monthStats(all, k);
         await d.collection('accidentCerts').doc(k).set(clean({ month: k, dot: s.dot, inc: s.inc, name: name, title: title, signature: sig, signedAt: now, signedDate: today(), by: u.username || '', statement: 'I certify that I have reviewed the accident register of ' + coName() + ' (USDOT ' + coDot() + ') for ' + mLabel(k, true) + ', that it is complete and accurate, and that the motor carrier maintains this register and copies of required accident reports as required by 49 CFR 390.15.' })); }
-      var n = _certPending.length; certClose(); _certsAt = 0; toast('✓ ' + n + ' mes' + (n !== 1 ? 'es' : '') + ' certificado' + (n !== 1 ? 's' : '')); accRender(true);
+      var n = _certPending.length; certClose(); _certsAt = 0; toast('✓ ' + n + ' mes' + (n !== 1 ? 'es' : '') + ' certificado' + (n !== 1 ? 's' : '') + ' · armando el PDF de respaldo…'); await accRender(true);
+      accRegisterPdf(null, { auto: true });
     } catch(e){ alert('No se pudo guardar: ' + (e.message || e)); if (btn){ btn.disabled = false; btn.textContent = 'Firmar y certificar'; } }
   };
 

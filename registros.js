@@ -100,30 +100,72 @@
     };
     return pad;
   }
+  // Estilos de firma escrita (letra cursiva de Google Fonts)
+  var SIG_FONTS = [['Great Vibes', 64], ['Dancing Script', 56], ['Allura', 66], ['Sacramento', 66], ['Mr Dafoe', 64]];
+  var _sigMode = 'type', _sigFont = 0;
+  function sigFontsLoad(){
+    if (!document.getElementById('sig-fonts-css')){
+      var l = document.createElement('link'); l.id = 'sig-fonts-css'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?' + SIG_FONTS.map(function(f){ return 'family=' + f[0].replace(/ /g, '+'); }).join('&') + '&display=swap';
+      document.head.appendChild(l);
+    }
+    return Promise.all(SIG_FONTS.map(function(f){ return document.fonts && document.fonts.load ? document.fonts.load(f[1] + 'px "' + f[0] + '"', 'Leonardo Juarez').catch(function(){}) : null; }));
+  }
+  // Firma escrita → PNG sin fondo, recortado
+  function typedPng(text, fi){
+    var f = SIG_FONTS[fi] || SIG_FONTS[0], c = document.createElement('canvas'), x = c.getContext('2d'), px = f[1] * 2;
+    x.font = px + 'px "' + f[0] + '"'; var w = Math.ceil(x.measureText(text).width) + px, h = Math.ceil(px * 1.7);
+    c.width = w; c.height = h; x.font = px + 'px "' + f[0] + '"'; x.fillStyle = '#0F172A'; x.textBaseline = 'middle'; x.fillText(text, px / 2, h / 2);
+    var d = x.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 20){ if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 <= x0) return null; var m = 10; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w, x1 + m); y1 = Math.min(h, y1 + m);
+    var ww = x1 - x0, hh = y1 - y0, sc = Math.min(1, 520 / ww), o = document.createElement('canvas'); o.width = Math.round(ww * sc); o.height = Math.round(hh * sc);
+    o.getContext('2d').drawImage(c, x0, y0, ww, hh, 0, 0, o.width, o.height); return o.toDataURL('image/png');
+  }
   window.sigRender = async function(){
     var box = $('sig-card'); if (!box) return;
     var u = user(); if (!u || u.role !== 'admin'){ box.innerHTML = ''; box.style.display = 'none'; return; }
     box.style.display = '';
-    var s = await sigGet(true), co = company();
-    var defName = (s && s.name) || (u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (u.name || ''));
+    var s = await sigGet(true);
+    var defName = (s && s.name) || (u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (u.name && !/^admin/i.test(u.name) ? u.name : ''));
+    if (s && s.mode === 'type'){ _sigMode = 'type'; _sigFont = s.font || 0; }
+    var tab = function(m, l){ return '<button class="btn-sm" onclick="sigMode(\'' + m + '\')" style="' + (_sigMode === m ? 'background:var(--accent);color:#fff;border:none;' : '') + '">' + l + '</button>'; };
     box.innerHTML = '<div class="card"><div class="card-title">✍️ Mi firma digital</div>' +
-      '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:8px;">Fírmala una vez. La app la pone sola en la certificación del registro de accidentes, el archivo FMCSA de cada camión, los reportes de accidente y en "Authorized by" de los vouchers de drivers y dispatcher. Cada administrador tiene la suya.</div>' +
-      (s ? '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;"><img src="' + s.png + '" style="height:60px;max-width:240px;object-fit:contain;"><div style="font-size:12.5px;color:#111;"><b>' + esc(s.name || '') + '</b>' + (s.title ? '<br>' + esc(s.title) : '') + '<div style="font-size:11px;color:#64748B;">Guardada ' + fd(s.date || String(s.updatedAt || '').slice(0, 10)) + '</div></div></div>' : '<div style="font-size:12.5px;color:#B45309;font-weight:700;">Todavía no tienes firma guardada.</div>') +
-      '<div id="sig-edit" style="display:' + (s ? 'none' : 'block') + ';margin-top:10px;"><div class="g2"><div class="field"><label>Nombre</label><input id="sig-name" value="' + esc(defName) + '"/></div><div class="field"><label>Cargo</label><input id="sig-title" value="' + esc((s && s.title) || 'Owner / Safety Manager') + '"/></div></div>' +
-      '<label style="display:block;font-size:11px;font-weight:700;color:var(--text3);margin-top:6px;">FIRMA CON EL DEDO O EL MOUSE</label><canvas id="sig-pad" style="width:100%;max-width:520px;height:160px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas>' +
-      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="sigSave(this)">Guardar firma</button><button class="btn-sm" onclick="sigPadClear()">Borrar</button>' + (s ? '<button class="btn-sm" onclick="sigRender()">Cancelar</button>' : '') + '</div></div>' +
+      '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:8px;">Créala una vez. La app la pone sola en la certificación del registro de accidentes, el archivo FMCSA de cada camión, los reportes de accidente y en "Authorized by" de los vouchers de drivers y dispatcher. Cada administrador tiene la suya.</div>' +
+      (s ? '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;"><img src="' + s.png + '" style="height:60px;max-width:260px;object-fit:contain;"><div style="font-size:12.5px;color:#111;"><b>' + esc(s.name || '') + '</b>' + (s.title ? '<br>' + esc(s.title) : '') + '<div style="font-size:11px;color:#64748B;">Guardada ' + fd(s.date || String(s.updatedAt || '').slice(0, 10)) + '</div></div></div>' : '<div style="font-size:12.5px;color:#B45309;font-weight:700;">Todavía no tienes firma guardada.</div>') +
+      '<div id="sig-edit" style="display:' + (s ? 'none' : 'block') + ';margin-top:10px;">' +
+      '<div class="g2"><div class="field"><label>Nombre y apellido</label><input id="sig-name" value="' + esc(defName) + '" placeholder="Ej. Leonardo Juarez" oninput="sigTypedPreview()"/></div><div class="field"><label>Cargo</label><input id="sig-title" value="' + esc((s && s.title) || 'Owner / Safety Manager') + '"/></div></div>' +
+      '<div style="display:flex;gap:6px;margin:8px 0;">' + tab('type', '🔤 Con mi nombre') + tab('draw', '✍️ Dibujarla') + '</div>' +
+      '<div id="sig-type-box" style="display:' + (_sigMode === 'type' ? 'block' : 'none') + ';"><div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px;">ESCOGE UN ESTILO</div><div id="sig-styles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;"></div></div>' +
+      '<div id="sig-draw-box" style="display:' + (_sigMode === 'draw' ? 'block' : 'none') + ';"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3);">FIRMA CON EL DEDO O EL MOUSE</label><canvas id="sig-pad" style="width:100%;max-width:520px;height:160px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas><button class="btn-sm" style="margin-top:6px;" onclick="sigPadClear()">Borrar</button></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="sigSave(this)">Guardar firma</button>' + (s ? '<button class="btn-sm" onclick="sigRender()">Cancelar</button>' : '') + '</div></div>' +
       (s ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="sigEdit()">✏️ Cambiar firma</button><button class="btn-sm btn-red-sm" onclick="sigDelete()">Quitar</button></div>' : '') + '</div>';
-    _sigPad = null; if (!s) setTimeout(function(){ var cv = $('sig-pad'); if (cv) _sigPad = padMount(cv); }, 30);
+    _sigPad = null;
+    if (!s) sigEdit();
   };
-  window.sigEdit = function(){ var e = $('sig-edit'); if (!e) return; e.style.display = 'block'; setTimeout(function(){ var cv = $('sig-pad'); if (cv) _sigPad = padMount(cv); }, 30); };
+  window.sigTypedPreview = function(){
+    var b = $('sig-styles'); if (!b) return; var n = (($('sig-name') || {}).value || '').trim() || 'Nombre Apellido';
+    b.innerHTML = SIG_FONTS.map(function(f, i){ return '<button type="button" onclick="sigPickFont(' + i + ')" style="background:#fff;border:2px solid ' + (i === _sigFont ? '#16A34A' : '#CBD5E1') + ';border-radius:12px;padding:10px 8px;cursor:pointer;color:#0F172A;font-family:\'' + f[0] + '\',cursive;font-size:' + Math.round(f[1] * 0.55) + 'px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(n) + '</button>'; }).join('');
+  };
+  window.sigPickFont = function(i){ _sigFont = i; sigTypedPreview(); };
+  window.sigMode = function(m){
+    _sigMode = m; var t = $('sig-type-box'), d = $('sig-draw-box'); if (!t) return;
+    t.style.display = m === 'type' ? 'block' : 'none'; d.style.display = m === 'draw' ? 'block' : 'none';
+    var tabs = t.parentNode.querySelectorAll('button[onclick^="sigMode"]'); [].forEach.call(tabs, function(bt){ var on = bt.getAttribute('onclick').indexOf("'" + m + "'") >= 0; bt.style.background = on ? 'var(--accent)' : ''; bt.style.color = on ? '#fff' : ''; bt.style.border = on ? 'none' : ''; });
+    if (m === 'draw' && !_sigPad) setTimeout(function(){ var cv = $('sig-pad'); if (cv) _sigPad = padMount(cv); }, 30);
+    if (m === 'type') sigTypedPreview();
+  };
+  window.sigEdit = function(){ var e = $('sig-edit'); if (!e) return; e.style.display = 'block'; sigTypedPreview(); sigFontsLoad().then(sigTypedPreview); if (_sigMode === 'draw') setTimeout(function(){ var cv = $('sig-pad'); if (cv) _sigPad = padMount(cv); }, 30); };
   window.sigPadClear = function(){ if (_sigPad) _sigPad.clear(); };
   window.sigSave = async function(btn){
     var u = user(); if (!u) return;
-    if (!_sigPad || !_sigPad.has){ alert('Firma en el cuadro blanco.'); return; }
     var name = ($('sig-name').value || '').trim(), title = ($('sig-title').value || '').trim();
-    if (!name){ alert('Escribe tu nombre.'); return; }
-    var png = _sigPad.png(); if (!png){ alert('Firma en el cuadro blanco.'); return; }
-    var rec = { name: name, title: title, png: png, updatedAt: new Date().toISOString(), date: today() };
+    if (!name || name.split(/\s+/).length < 2){ alert('Escribe tu nombre y apellido.'); return; }
+    var png = null;
+    if (_sigMode === 'type'){ await sigFontsLoad(); png = typedPng(name, _sigFont); }
+    else { if (!_sigPad || !_sigPad.has){ alert('Firma en el cuadro blanco.'); return; } png = _sigPad.png(); }
+    if (!png){ alert('No se pudo crear la firma. Intenta otra vez.'); return; }
+    var rec = { name: name, title: title, png: png, mode: _sigMode, font: _sigMode === 'type' ? _sigFont : null, updatedAt: new Date().toISOString(), date: today() };
     var d = fb(); if (!d){ alert('Necesitas internet para guardar la firma.'); return; }
     if (btn){ btn.disabled = true; btn.textContent = 'Guardando…'; }
     try { await d.collection('signatures').doc(u.username).set(rec); _sig = rec; _sigUser = u.username; try { localStorage.setItem('trucklog_sig_' + u.username, JSON.stringify(rec)); } catch(e){} toast('✓ Firma guardada'); sigRender(); }

@@ -289,43 +289,45 @@
     var html = '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:10px;">Green = OK · Yellow = due soon · Red = overdue. This is the maintenance file FMCSA asks for (49 CFR 396.3); print it for an audit.</div>';
     var RANK = { overdue: 0, soon: 1, nomi: 2, ok: 3, none: 4 };
     var PILL = { overdue: ['#FEE2E2', '#B91C1C', 'Overdue'], soon: ['#FEF3C7', '#B45309', 'Due soon'], nomi: ['#FEF3C7', '#B45309', 'Add mileage'], ok: ['#DCFCE7', '#15803D', 'OK'], none: ['#F1F5F9', '#64748B', 'Not tracked'] };
-    var dot = function(c){ return '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + c + ';margin-right:8px;flex:none;"></span>'; };
+    var TH = 'border:1px solid #CBD5E1;background:#E8ECF4;color:#111;padding:6px 8px;text-align:left;font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:0;';
+    var TD = 'border:1px solid #CBD5E1;padding:6px 6px;font-size:12px;color:#111;background:#fff;vertical-align:top;';
+    var H2 = 'font-size:12.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#111;border-bottom:2px solid #0E1B3D;padding-bottom:3px;margin:14px 0 6px;';
     T.forEach(function(t){
       var missing = ID_FIELDS.filter(function(f){ return f[0] !== 'owner' && f[0] !== 'unitNo' && !t[f[0]]; });
       var sched = S.map(function(it){ return { it: it, d: dueInfo(t, it) }; }).sort(function(a, b){ return RANK[a.d.status] - RANK[b.d.status]; });
       var bad = sched.filter(function(x){ return x.d.status === 'overdue'; }).length, soon = sched.filter(function(x){ return x.d.status === 'soon' || x.d.status === 'nomi'; }).length;
-      var tracked = sched.filter(function(x){ return x.d.status !== 'none'; }), untracked = sched.filter(function(x){ return x.d.status === 'none'; });
+      var tracked = sched.filter(function(x){ return x.d.status !== 'none'; });
       var big = bad ? ['#FEF2F2', '#FCA5A5', '#B91C1C', bad + ' overdue'] : soon ? ['#FFFBEB', '#FCD34D', '#B45309', soon + ' due soon'] : ['#F0FDF4', '#86EFAC', '#15803D', 'All good'];
       var next = tracked.filter(function(x){ return x.d.status !== 'ok' || x.d.nextMi || x.d.nextDate; })[0];
-      var recent = maint().filter(function(m){ return String(m.truckId) === String(t.id); }).sort(function(a, b){ return (b.date || '').localeCompare(a.date || ''); }).slice(0, 3);
-      var row = function(x){ var P = PILL[x.d.status], L = x.d.last;
-        return '<div style="display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid var(--border);">' + dot(P[1]) +
-          '<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:700;color:var(--text);">' + esc(x.it.en || x.it.name) + '</div>' +
-          '<div style="font-size:11.5px;color:var(--text3);">' + (L ? 'Last: ' + fd(L.date) + (num(L.mileage) ? ' · ' + num(L.mileage).toLocaleString('en-US') + ' mi' : '') : 'Every ' + [x.it.mi ? x.it.mi.toLocaleString('en-US') + ' mi' : '', x.it.mo ? x.it.mo + ' mo' : ''].filter(Boolean).join(' or ')) + '</div></div>' +
-          '<div style="text-align:right;"><span style="display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:20px;background:' + P[0] + ';color:' + P[1] + ';">' + P[2] + '</span>' +
-          (x.d.status !== 'none' ? '<div style="font-size:11.5px;color:' + P[1] + ';margin-top:3px;font-weight:600;">' + esc(x.d.label) + '</div>' : '') + '</div></div>'; };
-      html += '<div style="border:1px solid var(--border2);border-radius:14px;padding:14px;margin-bottom:14px;background:var(--bg2);">' +
-        // encabezado: camión y millaje
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div style="font-size:17px;font-weight:900;color:var(--text);">' + esc(t.name) + (t.plate ? ' <span style="font-weight:600;color:var(--text3);font-size:14px;">· ' + esc(t.plate) + '</span>' : '') + '</div>' +
-        '<div style="font-size:12.5px;color:var(--text3);margin-top:2px;">' + num(t.mileage).toLocaleString('en-US') + ' mi today</div></div>' +
-        '<button class="btn-sm" onclick="fmPrint(\'' + esc(t.id) + '\')">Print FMCSA file</button></div>' +
-        // semáforo grande
-        '<div style="margin-top:10px;background:' + big[0] + ';border:2px solid ' + big[1] + ';border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;">' +
-        '<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:' + big[2] + ';flex:none;"></span>' +
-        '<div style="flex:1;"><div style="font-size:18px;font-weight:900;color:' + big[2] + ';">' + big[3] + '</div>' +
-        (next ? '<div style="font-size:13px;color:var(--text2);margin-top:2px;">Next up: <b>' + esc(next.it.en || next.it.name) + '</b> — ' + esc(next.d.label) + '</div>' : '<div style="font-size:13px;color:var(--text2);margin-top:2px;">Log services below to start tracking.</div>') + '</div></div>' +
-        // servicios
-        '<div style="margin-top:6px;">' + tracked.map(row).join('') + '</div>' +
-        (untracked.length ? '<details style="margin-top:6px;"><summary style="font-size:12.5px;color:var(--text3);cursor:pointer;padding:6px 0;">Not tracked yet (' + untracked.length + ') — tap to see</summary>' + untracked.map(row).join('') + '</details>' : '') +
-        // últimos servicios
-        '<div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;">Recent services</div>' +
-        (recent.length ? recent.map(function(m){ return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span><b>' + fd(m.date) + '</b> · ' + esc(m.category || '') + '</span><span style="color:var(--text3);white-space:nowrap;">' + (num(m.mileage) ? num(m.mileage).toLocaleString('en-US') + ' mi' : '—') + '</span></div>'; }).join('') : '<div style="font-size:13px;color:var(--text3);padding:6px 0;">No services logged yet.</div>') +
-        // identificación (cerrada)
-        '<details style="margin-top:10px;"><summary style="font-size:13px;font-weight:700;cursor:pointer;color:' + (missing.length ? '#B45309' : 'var(--text2)') + ';">' + (missing.length ? 'Truck info: ' + missing.length + ' missing (' + missing.map(function(f){ return f[1].replace(/ \(.*\)/, ''); }).join(', ') + ')' : 'Truck info (complete)') + '</summary>' +
+      var recs = maint().filter(function(m){ return String(m.truckId) === String(t.id); }).sort(function(a, b){ return (b.date || '').localeCompare(a.date || ''); });
+      var mk = t.vehMake || '', yr = t.vehYear || '';
+      if (!mk && t.makeModel){ var mm = String(t.makeModel).match(/^(\d{4})\s+(.*)$/); if (mm){ yr = yr || mm[1]; mk = mm[2]; } else mk = t.makeModel; }
+      var idRow = function(k, v){ return '<tr><th style="' + TH + 'width:40%;">' + k + '</th><td style="' + TD + '">' + (v ? esc(v) : '<span style="color:#B45309;font-weight:700;">missing</span>') + '</td></tr>'; };
+      html += '<div style="border:1px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:16px;background:#fff;color:#111;">' +
+        // encabezado tipo hoja
+        '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;border-bottom:3px solid #0E1B3D;padding-bottom:8px;">' +
+        '<div><div style="font-size:16px;font-weight:900;">' + esc(t.name) + (t.plate ? ' · ' + esc(t.plate) : '') + '</div><div style="font-size:11.5px;color:#475569;">Vehicle maintenance file · ' + num(t.mileage).toLocaleString('en-US') + ' mi today</div></div>' +
+        '<button class="btn-sm" style="background:#0E1B3D;color:#fff;border:none;" onclick="fmPrint(\'' + esc(t.id) + '\')">Print</button></div>' +
+        // estado en una línea
+        '<div style="margin-top:10px;background:' + big[0] + ';border:1px solid ' + big[1] + ';border-radius:8px;padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:8px;">' +
+        '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + big[2] + ';flex:none;"></span><span><b style="color:' + big[2] + ';">' + big[3] + '</b>' +
+        (next ? ' · Next: ' + esc(next.it.en || next.it.name) + ' — ' + esc(next.d.label) : '') + '</span></div>' +
+        // 1. identificación
+        '<div style="' + H2 + '">1. Vehicle identification</div>' +
+        '<table style="width:100%;border-collapse:collapse;">' + idRow('Unit number', t.unitNo || t.name) + idRow('Make', mk) + idRow('Model', t.vehModel) + idRow('Year', yr) + idRow('VIN', t.vin) + idRow('Tire size', t.tireSize) +
+        idRow('License plate', t.plate) + idRow('GVWR', t.gvwr ? Number(t.gvwr).toLocaleString('en-US') + ' lb' : '') + '<tr><th style="' + TH + '">Owner</th><td style="' + TD + '">' + esc(t.owner || coName() + ' (motor carrier)') + '</td></tr>' + '</table>' +
+        '<details style="margin-top:6px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;color:' + (missing.length ? '#B45309' : '#475569') + ';">✏️ Edit truck info' + (missing.length ? ' (' + missing.length + ' missing)' : '') + '</summary>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px;">' +
-        ID_FIELDS.map(function(f){ var v = t[f[0]] || ''; return '<div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">' + esc(f[1]) + '</label><input type="text" value="' + esc(v) + '" placeholder="' + esc(f[0] === 'unitNo' ? t.name : f[2]) + '" onchange="fmSet(\'' + esc(t.id) + '\',\'' + f[0] + '\',this.value)" style="' + inp + '"/></div>'; }).join('') +
-        '<div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">GVWR (lb)</label><div style="padding:7px 0;font-size:13px;">' + (t.gvwr ? Number(t.gvwr).toLocaleString('en-US') + ' lb' : '<span style="color:var(--text3);">set it in FMCSA Audit</span>') + '</div></div>' +
-        '</div><div style="font-size:11px;color:var(--text3);margin-top:6px;">Fill in "Owner" only if the truck is not titled to the company. If blank, the file says it belongs to ' + esc(coName()) + '.</div></details>' +
+        ID_FIELDS.map(function(f){ var v = t[f[0]] || ''; return '<div><label style="font-size:10px;color:#64748B;font-weight:700;text-transform:uppercase;">' + esc(f[1]) + '</label><input type="text" value="' + esc(v) + '" placeholder="' + esc(f[0] === 'unitNo' ? t.name : f[2]) + '" onchange="fmSet(\'' + esc(t.id) + '\',\'' + f[0] + '\',this.value)" style="' + inp + '"/></div>'; }).join('') +
+        '</div><div style="font-size:11px;color:#64748B;margin-top:6px;">Fill in "Owner" only if the truck is not titled to the company. GVWR is set in FMCSA Audit.</div></details>' +
+        // 2. historial
+        '<div style="' + H2 + '">2. Record of inspections, repairs and maintenance</div>' +
+        (recs.length ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;"><tr><th style="' + TH + '">Date</th><th style="' + TH + '">Odometer</th><th style="' + TH + '">Type of work / performed by</th><th style="' + TH + 'text-align:right;">Cost</th></tr>' +
+          recs.map(function(r){ return '<tr><td style="' + TD + 'white-space:nowrap;">' + fd(r.date) + '</td><td style="' + TD + '">' + (num(r.mileage) ? num(r.mileage).toLocaleString('en-US') : '<span style="color:#B45309;">—</span>') + '</td><td style="' + TD + '">' + esc(r.category || '') + (r.description ? '<div style="font-size:11px;color:#64748B;">' + esc(r.description) + '</div>' : '') + (r.vendor ? '<div style="font-size:11px;color:#475569;">by ' + esc(r.vendor) + '</div>' : '') + '</td><td style="' + TD + 'text-align:right;white-space:nowrap;">' + (num(r.cost) ? '$' + num(r.cost).toFixed(2) : '') + '</td></tr>'; }).join('') + '</table></div>'
+          : '<div style="font-size:13px;color:#64748B;padding:6px 0;">No inspections, repairs or maintenance logged yet. Use "Log a maintenance service" below.</div>') +
+        // programa preventivo (cerrado)
+        '<details style="margin-top:10px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;color:#475569;">What’s due (preventive schedule)</summary><table style="width:100%;border-collapse:collapse;margin-top:6px;"><tr><th style="' + TH + '">Service</th><th style="' + TH + '">Last</th><th style="' + TH + '">Status</th></tr>' +
+        sched.map(function(x){ var P = PILL[x.d.status], L = x.d.last; return '<tr><td style="' + TD + '">' + esc(x.it.en || x.it.name) + '</td><td style="' + TD + '">' + (L ? fd(L.date) + (num(L.mileage) ? '<br>' + num(L.mileage).toLocaleString('en-US') + ' mi' : '') : '—') + '</td><td style="' + TD + '"><span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:' + P[0] + ';color:' + P[1] + ';">' + P[2] + '</span>' + (x.d.status !== 'none' ? '<div style="font-size:11px;color:' + P[1] + ';margin-top:2px;">' + esc(x.d.label) + '</div>' : '') + '</td></tr>'; }).join('') + '</table></details>' +
         '</div>';
     });
     if (!T.length) html += '<div class="empty">No trucks in use.</div>';

@@ -2804,6 +2804,7 @@
     <div id="docs-tcheck"></div>
   </div>
 
+  <div class="page" id="page-accidente"><div id="accd-body" data-no-tr="1"></div></div>
   <div class="page" id="page-misdocs">
     <button type="button" onclick="docsInspect()" style="width:100%;padding:14px;border:none;border-radius:14px;background:#B91C1C;color:#fff;font-size:16px;font-weight:800;margin-bottom:12px;">🚨 Modo inspección: enseñar documentos</button>
     <div id="docs-summary"></div>
@@ -12711,6 +12712,7 @@ function _notifLabel0(n){
   if(n.type==='pod_uploaded') return {icon:'📄', title:'POD para revisar', text: n.driverName+' subió el POD — revisa y dale Ready to Go'};
   if(n.type==='completed') return {icon:'🏁', title:'Viaje finalizado', text: n.driverName+' terminó: '+route};
   if(n.type==='fuel') return {icon:'⛽', title:'Cargó diésel', text: n.driverName+' — '+(n.gal||0)+' gal × $'+(n.price||0)+' = $'+(Number(n.cost)||0).toFixed(2)+(n.station?' · '+n.station:'')};
+  if(n.type==='accident') return {icon:'🚨', title:'Accidente reportado', text: n.msg||((n.driverName||'')+' reportó un accidente')};
   if(n.type==='pod_sent') return {icon:'📧', title:'POD enviado al broker', text: (n.to||'')+(n.rc?' · RC #'+n.rc:'')};
   if(n.type==='late') return {icon:'⚠️', title:'Va tarde a la cita', text: n.driverName+' — ETA '+(n.etaTxt||'—')+' · '+route};
   return {icon:'📍', title:'Aviso', text: n.driverName+' — '+route};
@@ -15331,6 +15333,7 @@ const DRIVER_SIDEBAR_ITEMS = [
   {id:'misganancias', icon:'💰', label:'Mis Ganancias', section:'Mi dinero'},
   {id:'misdocs', icon:'📁', label:'Mis Documentos', section:'Mis papeles'},
   {id:'mytruck', icon:'🚚', label:'Mi Camión', section:'Mis papeles'},
+  {id:'accidente', icon:'🚨', label:'Report accident', section:'Safety'},
 ];
 
 
@@ -16371,6 +16374,7 @@ const PRO_ICONS={
   ubicacion:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   gastos:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
   gas:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+  accidente:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
   mantenimiento:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.4-.4-2.4z"/>',
   balance:'<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/>',
   otrosgastos:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
@@ -16514,6 +16518,7 @@ function sidebarNav(id){
   if(id==='semana') renderSemana();
   if(id==='gastos') renderGastosReport();
   if(id==='mantenimiento') renderMantenimiento();
+  if(id==='accidente'){ if(typeof accDriverRender==='function') accDriverRender(true); }
   if(id==='balance') renderBalance();
   if(id==='otrosgastos') renderOtrosGastos();
   if(id==='reporte') renderReporte();
@@ -16675,5 +16680,6 @@ setTimeout(appVerShow,1500);
 <script src="voz.js?v=21" defer></script>
 <script src="pod-check.js?v=1" defer></script>
 <script src="solicitud.js?v=6" defer></script>
+<script src="registros.js?v=1" defer></script>
 </body>
 </html>

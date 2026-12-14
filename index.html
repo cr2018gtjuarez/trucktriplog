@@ -2588,6 +2588,9 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
     <div id="aud-body"></div>
   </div>
 
+  <!-- ACCIDENTES (49 CFR 390.15) — lo pinta registros.js -->
+  <div class="page" id="page-accidentes"><div id="acc-page" data-no-tr></div></div>
+
   <!-- BROKER / DISPATCH REPORT -->
   <div class="page" id="page-brokerreport">
     <button class="btn-sm" onclick="sidebarNav('reportes')" style="margin-bottom:12px;">&#x2190; Volver a Reportes</button>
@@ -3508,6 +3511,12 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
   </div>
 
   <div class="page" id="page-mantenimiento">
+
+    <!-- ARCHIVO FMCSA POR CAMIÓN (49 CFR 396.3) — lo pinta registros.js -->
+    <div class="card">
+      <div class="card-title">📁 Archivo FMCSA por camión</div>
+      <div id="mt-fmcsa" data-no-tr><div class="empty">Cargando…</div></div>
+    </div>
 
     <!-- INSPECCIONES SEMANALES DE DRIVERS (quitadas) -->
     <div class="card" style="display:none;">
@@ -15037,6 +15046,7 @@ function renderMantenimiento(){
   filterCatSel.value=curCatVal||'all';
 
   renderMaintHistory();
+  try{ if(typeof fmRender==='function') fmRender(); }catch(e){ console.warn('fmRender',e); }
 
   // Summary per truck & category
   const sumEl=document.getElementById('mt-summary');
@@ -18193,6 +18203,7 @@ function _notifLabel0(n){
   if(n.type==='fuel') return {icon:'⛽', title:'Cargó diésel', text: n.driverName+' — '+(n.gal||0)+' gal × $'+(n.price||0)+' = $'+(Number(n.cost)||0).toFixed(2)+(n.station?' · '+n.station:'')};
   if(n.type==='tql') return {icon:'📞', title:'Carga TQL para llamar', text: (n.driverName||'')+' ofrece $'+(n.myQuote||'—')+' — '+(n.city1||'—')+(n.state1?', '+n.state1:'')+' → '+(n.city2||'—')+(n.state2?', '+n.state2:'')+' · '+(n.miles||'—')+' mi'+(n.posted?' · TQL $'+n.posted:'')+(n.postId?' · Post '+n.postId:'')};
   if(n.type==='quote') return {icon:'💬', title:'Cotización nueva', text: (n.driverName||'')+' — '+(n.city1||'—')+(n.state1?', '+n.state1:'')+' → '+(n.city2||'—')+(n.state2?', '+n.state2:'')+' · '+(n.miles||'—')+' mi'+(n.myQuote?' · mandó $'+n.myQuote:'')};
+  if(n.type==='accident') return {icon:'🚨', title:'Accidente reportado', text: n.msg||((n.driverName||'')+' reportó un accidente')};
   if(n.type==='pod_sent') return {icon:'📧', title:'POD enviado al broker', text: (n.to||'')+(n.rc?' · RC #'+n.rc:'')};
   return {icon:'📍', title:'Aviso', text: n.driverName+' — '+route};
 }
@@ -20097,6 +20108,7 @@ const ADMIN_SIDEBAR_ITEMS = [
   {id:'tql',       icon:'📞', label:'Cargas TQL', section:'Operaciones'},
   {id:'drvdocs',   icon:'📁', label:'Documentos drivers', section:'Operaciones'},
   {id:'auditoria', icon:'🛡️', label:'Auditoría FMCSA', section:'Operaciones'},
+  {id:'accidentes', icon:'🚨', label:'Accidentes', section:'Operaciones'},
   {id:'log',       icon:'📋', label:'Historial', section:'Operaciones'},
   {id:'ubicacion', icon:'📍', label:'Ubicación', section:'Operaciones'},
   {id:'gastos',    icon:'⛽', label:'Gastos', section:'Finanzas'},
@@ -20201,6 +20213,7 @@ function sidebarNav(id){
   if(id==='semana') renderSemana();
   if(id==='gastos') renderGastosReport();
   if(id==='mantenimiento') renderMantenimiento();
+  if(id==='accidentes'){ if(!isAdminUser()) return sidebarNav('home'); if(typeof accRender==='function') accRender(true); }
   if(id==='balance') renderBalance();
   if(id==='otrosgastos') renderOtrosGastos();
   if(id==='reporte') renderReporte();
@@ -20316,6 +20329,7 @@ const PRO_ICONS={
   ubicacion:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   gastos:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
   gas:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+  accidentes:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
   mantenimiento:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.4-.4-2.4z"/>',
   balance:'<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/>',
   otrosgastos:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
@@ -21065,7 +21079,7 @@ async function renderAuditoria(force){
     row('Seguro: certificado (COI) con la cobertura mínima',st(C.coi,true),true,DD_CO,'Operar sin el seguro mínimo es reprobación automática.')+
     row('BOC-3',st(C.boc3),false,DD_CO)+
     row('UCR del año',st(C.ucr,true),false,DD_CO)+
-    row('Registro de accidentes (aunque sea en ceros)',st(C.accidents),false,DD_CO)+
+    row('Registro de accidentes (aunque sea en ceros)',(C.accidents&&(C.accidents.files||[]).length)?st(C.accidents):{k:'ok',t:'En la app (Menú → Accidentes)'},false,DD_CO)+
     row('Logs del ELD de los últimos 6 meses (exportados)',st(C.eld),true,DD_CO,'Sin registro de horas en 51% o más de los días revisados = reprueba.')+
     row('Programa de drogas y alcohol (consorcio, pruebas aleatorias, Clearinghouse)',cdl?st(C.drugs):{k:'na',t:'No aplica (sin CDL)'},true,DD_CO,cdl?'Algún camión pasa de 26,000 lb: los drivers necesitan CDL y entran al programa.':'Solo si algún camión pasa de 26,000 lb (CDL).'));
   const users=getUsers().filter(u=>u.role!=='admin'&&u.role!=='dispatch'&&u.role!=='contador');
@@ -21427,5 +21441,6 @@ setTimeout(appVerShow,1500);
 <script src="voz.js?v=21" defer></script>
 <script src="pod-check.js?v=1" defer></script>
 <script src="solicitud.js?v=6" defer></script>
+<script src="registros.js?v=1" defer></script>
 </body>
 </html>

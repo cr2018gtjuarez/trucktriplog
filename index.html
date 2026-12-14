@@ -3526,23 +3526,21 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
     </div>
 
     <!-- REGISTRO DE CAMBIOS DE ACEITE -->
-    <div class="card">
-      <div class="card-title">🛢️ Oil change log</div>
-      <div id="mt-oil-log"><div class="empty">No oil changes logged yet.</div></div>
-    </div>
+    <details class="card">
+      <summary class="card-title" style="cursor:pointer;margin:0;">🛢️ Oil change log</summary>
+      <div id="mt-oil-log" style="margin-top:12px;"><div class="empty">No oil changes logged yet.</div></div>
+    </details>
 
     <!-- CAMIONES -->
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-        <div class="card-title" style="margin:0;">&#x1F69B; My trucks</div>
-        <button class="btn-sm" onclick="addTruck()">+ Add truck</button>
-      </div>
+    <details class="card">
+      <summary class="card-title" style="cursor:pointer;margin:0;">&#x1F69B; My trucks (edit plate, mileage, dimensions)</summary>
+      <div style="display:flex;justify-content:flex-end;margin:12px 0;"><button class="btn-sm" onclick="addTruck()">+ Add truck</button></div>
       <div id="mt-trucks-grid"></div>
-    </div>
+    </details>
 
     <!-- TABLA DE CAMIONES -->
-    <div class="card">
-      <div class="card-title">&#x1F4CB; Truck table</div>
+    <details class="card">
+      <summary class="card-title" style="cursor:pointer;margin:0 0 10px;">&#x1F4CB; Truck table</summary>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
@@ -3558,7 +3556,7 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
           <tbody id="mt-trucks-table-body"></tbody>
         </table>
       </div>
-    </div>
+    </details>
 
     <!-- REGISTRAR SERVICIO -->
     <div class="card">
@@ -21401,7 +21399,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-12-13g';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-13h';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{
@@ -21442,6 +21440,6 @@ setTimeout(appVerShow,1500);
 <script src="voz.js?v=21" defer></script>
 <script src="pod-check.js?v=1" defer></script>
 <script src="solicitud.js?v=6" defer></script>
-<script src="registros.js?v=7" defer></script>
+<script src="registros.js?v=8" defer></script>
 </body>
 </html>

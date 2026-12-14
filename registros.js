@@ -21,6 +21,14 @@
   function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(/[,$\s]/g, '')); return isNaN(n) ? 0 : n; }
   function clean(o){ return JSON.parse(JSON.stringify(o)); }
   function nameOfUser(u){ return u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (u.name || u.username); }
+  // Inglés solo para mostrar (los datos guardados no cambian)
+  var CAT_EN = { 'cambio de aceite': 'Oil change', 'cambio de aceite y filtro': 'Oil & filter change', 'filtros': 'Filters', 'filtro de aire': 'Air filter', 'filtro de combustible': 'Fuel filter',
+    'llantas / neumáticos': 'Tires', 'llantas': 'Tires', 'neumáticos': 'Tires', 'frenos': 'Brakes', 'transmisión': 'Transmission', 'motor': 'Engine', 'suspensión': 'Suspension', 'batería': 'Battery',
+    'sistema eléctrico': 'Electrical system', 'refrigerante / radiador': 'Coolant / Radiator', 'refrigerante': 'Coolant', 'radiador': 'Radiator', 'alineación / balanceo': 'Alignment / Balancing',
+    'inspección dot': 'Annual DOT inspection', 'inspección anual dot': 'Annual DOT inspection', 'inspección en carretera (roadside)': 'Roadside inspection', 'reparación': 'Repair', 'engrase': 'Grease', 'engrase de chasis': 'Chassis lubrication', 'otro': 'Other', 'mantenimiento': 'Maintenance' };
+  function enCat(c){ var k = String(c || '').trim(); return CAT_EN[k.toLowerCase()] || k; }
+  function enTruck(n){ return String(n == null ? '' : n).replace(/\bCami[oó]n\b/gi, 'Truck'); }
+  window.enCat = enCat; window.enTruck = enTruck;
   function coName(){ return company().name || 'YENAVI FREIGHT LLC'; }
   function coDot(){ return company().dot || '6498343'; }
   function coMc(){ return company().mc || ''; }
@@ -306,7 +314,7 @@
       html += '<div style="border:1px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:16px;background:#fff;color:#111;">' +
         // encabezado tipo hoja
         '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;border-bottom:3px solid #0E1B3D;padding-bottom:8px;">' +
-        '<div><div style="font-size:16px;font-weight:900;">' + esc(t.name) + (t.plate ? ' · ' + esc(t.plate) : '') + '</div><div style="font-size:11.5px;color:#475569;">Vehicle maintenance file · ' + num(t.mileage).toLocaleString('en-US') + ' mi today</div></div>' +
+        '<div><div style="font-size:16px;font-weight:900;">' + esc(enTruck(t.name)) + (t.plate ? ' · ' + esc(t.plate) : '') + '</div><div style="font-size:11.5px;color:#475569;">Vehicle maintenance file · ' + num(t.mileage).toLocaleString('en-US') + ' mi today</div></div>' +
         '<button class="btn-sm" style="background:#0E1B3D;color:#fff;border:none;" onclick="fmPrint(\'' + esc(t.id) + '\')">Print</button></div>' +
         // estado en una línea
         '<div style="margin-top:10px;background:' + big[0] + ';border:1px solid ' + big[1] + ';border-radius:8px;padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:8px;">' +
@@ -314,16 +322,16 @@
         (next ? ' · Next: ' + esc(next.it.en || next.it.name) + ' — ' + esc(next.d.label) : '') + '</span></div>' +
         // 1. identificación
         '<div style="' + H2 + '">1. Vehicle identification</div>' +
-        '<table style="width:100%;border-collapse:collapse;">' + idRow('Unit number', t.unitNo || t.name) + idRow('Make', mk) + idRow('Model', t.vehModel) + idRow('Year', yr) + idRow('VIN', t.vin) + idRow('Tire size', t.tireSize) +
+        '<table style="width:100%;border-collapse:collapse;">' + idRow('Unit number', t.unitNo || enTruck(t.name)) + idRow('Make', mk) + idRow('Model', t.vehModel) + idRow('Year', yr) + idRow('VIN', t.vin) + idRow('Tire size', t.tireSize) +
         idRow('License plate', t.plate) + idRow('GVWR', t.gvwr ? Number(t.gvwr).toLocaleString('en-US') + ' lb' : '') + '<tr><th style="' + TH + '">Owner</th><td style="' + TD + '">' + esc(t.owner || coName() + ' (motor carrier)') + '</td></tr>' + '</table>' +
         '<details style="margin-top:6px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;color:' + (missing.length ? '#B45309' : '#475569') + ';">✏️ Edit truck info' + (missing.length ? ' (' + missing.length + ' missing)' : '') + '</summary>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px;">' +
-        ID_FIELDS.map(function(f){ var v = t[f[0]] || ''; return '<div><label style="font-size:10px;color:#64748B;font-weight:700;text-transform:uppercase;">' + esc(f[1]) + '</label><input type="text" value="' + esc(v) + '" placeholder="' + esc(f[0] === 'unitNo' ? t.name : f[2]) + '" onchange="fmSet(\'' + esc(t.id) + '\',\'' + f[0] + '\',this.value)" style="' + inp + '"/></div>'; }).join('') +
+        ID_FIELDS.map(function(f){ var v = t[f[0]] || ''; return '<div><label style="font-size:10px;color:#64748B;font-weight:700;text-transform:uppercase;">' + esc(f[1]) + '</label><input type="text" value="' + esc(v) + '" placeholder="' + esc(f[0] === 'unitNo' ? enTruck(t.name) : f[2]) + '" onchange="fmSet(\'' + esc(t.id) + '\',\'' + f[0] + '\',this.value)" style="' + inp + '"/></div>'; }).join('') +
         '</div><div style="font-size:11px;color:#64748B;margin-top:6px;">Fill in "Owner" only if the truck is not titled to the company. GVWR is set in FMCSA Audit.</div></details>' +
         // 2. historial
         '<div style="' + H2 + '">2. Record of inspections, repairs and maintenance</div>' +
         (recs.length ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;"><tr><th style="' + TH + '">Date</th><th style="' + TH + '">Odometer</th><th style="' + TH + '">Type of work / performed by</th><th style="' + TH + 'text-align:right;">Cost</th></tr>' +
-          recs.map(function(r){ return '<tr><td style="' + TD + 'white-space:nowrap;">' + fd(r.date) + '</td><td style="' + TD + '">' + (num(r.mileage) ? num(r.mileage).toLocaleString('en-US') : '<span style="color:#B45309;">—</span>') + '</td><td style="' + TD + '">' + esc(r.category || '') + (r.description ? '<div style="font-size:11px;color:#64748B;">' + esc(r.description) + '</div>' : '') + (r.vendor ? '<div style="font-size:11px;color:#475569;">by ' + esc(r.vendor) + '</div>' : '') + '</td><td style="' + TD + 'text-align:right;white-space:nowrap;">' + (num(r.cost) ? '$' + num(r.cost).toFixed(2) : '') + '</td></tr>'; }).join('') + '</table></div>'
+          recs.map(function(r){ return '<tr><td style="' + TD + 'white-space:nowrap;">' + fd(r.date) + '</td><td style="' + TD + '">' + (num(r.mileage) ? num(r.mileage).toLocaleString('en-US') : '<span style="color:#B45309;">—</span>') + '</td><td style="' + TD + '">' + esc(enCat(r.category)) + (r.description ? '<div style="font-size:11px;color:#64748B;">' + esc(r.description) + '</div>' : '') + (r.vendor ? '<div style="font-size:11px;color:#475569;">by ' + esc(r.vendor) + '</div>' : '') + '</td><td style="' + TD + 'text-align:right;white-space:nowrap;">' + (num(r.cost) ? '$' + num(r.cost).toFixed(2) : '') + '</td></tr>'; }).join('') + '</table></div>'
           : '<div style="font-size:13px;color:#64748B;padding:6px 0;">No inspections, repairs or maintenance logged yet. Use "Log a maintenance service" below.</div>') +
         // programa preventivo (cerrado)
         '<details style="margin-top:10px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;color:#475569;">What’s due (preventive schedule)</summary><table style="width:100%;border-collapse:collapse;margin-top:6px;"><tr><th style="' + TH + '">Service</th><th style="' + TH + '">Last</th><th style="' + TH + '">Status</th></tr>' +
@@ -350,17 +358,17 @@
     if (!mk && t.makeModel){ var m = String(t.makeModel).match(/^(\d{4})\s+(.*)$/); if (m){ yr = yr || m[1]; mk = m[2]; } else mk = t.makeModel; }
     var body = coHeader('VEHICLE MAINTENANCE FILE', '49 CFR 396.3 · Printed ' + fd(today())) +
       '<h2>1. Vehicle identification</h2><table>' +
-      row('Company unit number', t.unitNo || t.name) + row('Make', mk) + row('Model', t.vehModel || '') + row('Year', yr) + row('VIN (serial number)', t.vin || '') +
+      row('Company unit number', t.unitNo || enTruck(t.name)) + row('Make', mk) + row('Model', t.vehModel || '') + row('Year', yr) + row('VIN (serial number)', t.vin || '') +
       row('Tire size', t.tireSize || '') + row('License plate', t.plate || '') + row('GVWR', t.gvwr ? Number(t.gvwr).toLocaleString('en-US') + ' lb' : '') +
       row('Owner', t.owner ? t.owner + ' (vehicle not owned by the motor carrier)' : coName() + ' (motor carrier)') +
       row('Current odometer', num(t.mileage) ? num(t.mileage).toLocaleString('en-US') + ' mi' : '') + '</table>' +
       '<h2>2. Record of inspections, repairs and maintenance</h2>' +
       (recs.length ? '<table><tr><th style="width:80px;">Date</th><th style="width:80px;">Odometer</th><th>Type of work</th><th>Description</th><th>Performed by</th><th class="r" style="width:70px;">Cost</th></tr>' +
-        recs.map(function(r){ return '<tr><td>' + fd(r.date) + '</td><td>' + (num(r.mileage) ? num(r.mileage).toLocaleString('en-US') : '') + '</td><td>' + esc(r.category || '') + '</td><td>' + esc(r.description || '') + (r.receiptDriveLink ? ' <span class="small">(receipt on file)</span>' : '') + '</td><td>' + esc(r.vendor || '') + '</td><td class="r">' + (num(r.cost) ? '$' + num(r.cost).toFixed(2) : '') + '</td></tr>'; }).join('') + '</table>'
+        recs.map(function(r){ return '<tr><td>' + fd(r.date) + '</td><td>' + (num(r.mileage) ? num(r.mileage).toLocaleString('en-US') : '') + '</td><td>' + esc(enCat(r.category)) + '</td><td>' + esc(r.description || '') + (r.receiptDriveLink ? ' <span class="small">(receipt on file)</span>' : '') + '</td><td>' + esc(r.vendor || '') + '</td><td class="r">' + (num(r.cost) ? '$' + num(r.cost).toFixed(2) : '') + '</td></tr>'; }).join('') + '</table>'
         : '<p>No inspection, repair or maintenance records entered yet.</p>') +
       '<p class="small" style="margin-top:14px;">Records retained where the vehicle is housed or maintained for 1 year, and for 6 months after the vehicle leaves the motor carrier\'s control (49 CFR 396.3(c)). Annual inspection reports are kept 14 months (396.21) and roadside inspection reports 12 months (396.9).</p>' +
       sigBlockHtml('Prepared by');
-    printHtml('Maintenance file ' + (t.unitNo || t.name), body);
+    printHtml('Maintenance file ' + (t.unitNo || enTruck(t.name)), body);
   };
 
   // =====================================================================
@@ -426,7 +434,7 @@
     e.repairCost = e.repairCost === '' ? '' : num(e.repairCost); e.deductible = e.deductible === '' ? '' : num(e.deductible); e.daysOut = e.daysOut === '' ? '' : Math.round(num(e.daysOut));
     e.state = String(e.state || '').trim().toUpperCase();
     var u = users().find(function(x){ return x.username === e.driverUser; }); e.driverName = u ? nameOfUser(u) : (e.driverName || '');
-    var t = trucks().find(function(x){ return String(x.id) === String(e.truckId); }); e.truckName = t ? t.name + (t.plate ? ' · ' + t.plate : '') : (e.truckName || '');
+    var t = trucks().find(function(x){ return String(x.id) === String(e.truckId); }); e.truckName = t ? enTruck(t.name) + (t.plate ? ' · ' + t.plate : '') : (e.truckName || '');
     return e;
   }
   window.accFormChange = function(){ if (!_accEdit) return; accReadForm(); var b = $('acc-dot-badge'); if (b) b.innerHTML = accBadge(_accEdit); };
@@ -469,7 +477,7 @@
       fld('Date', txt('date', e.date, '', 'date')) + fld('Time', txt('time', e.time, '', 'time')) +
       fld('City (or nearest)', txt('city', e.city, 'e.g. Houston')) + fld('State', txt('state', e.state, 'TX')) +
       fld('Driver', sel('driverUser', e.driverUser || '', [['', '— Choose —']].concat(drv.map(function(u){ return [u.username, nameOfUser(u)]; })))) +
-      fld('Truck', sel('truckId', e.truckId || '', [['', '— Choose —']].concat(trucks().map(function(t){ return [String(t.id), t.name + (t.plate ? ' · ' + t.plate : '')]; })))) +
+      fld('Truck', sel('truckId', e.truckId || '', [['', '— Choose —']].concat(trucks().map(function(t){ return [String(t.id), enTruck(t.name) + (t.plate ? ' · ' + t.plate : '')]; })))) +
       fld('Number of injuries', txt('injuries', e.injuries, '0', 'number')) + fld('Number of fatalities', txt('fatalities', e.fatalities, '0', 'number')) +
       fld('Was any vehicle towed?', sel('towed', e.towed || 'no', [['no', 'No'], ['yes', 'Yes'], ['unsure', 'Unknown']])) +
       fld('Hazardous materials released?', sel('hazmat', e.hazmat || 'no', [['no', 'No'], ['yes', 'Yes']])) +
@@ -516,7 +524,7 @@
         var tow = { yes: 'yes', no: 'no', unsure: 'unknown' }[a.towed] || '—';
         return '<div style="border:1px solid var(--border2);border-radius:12px;padding:11px 12px;margin-bottom:9px;background:var(--bg3);">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div style="font-size:14px;font-weight:800;">' + fd(a.date) + (a.time ? ' · ' + esc(a.time) : '') + ' · ' + esc([a.city, a.state].filter(Boolean).join(', ') || 'no location') + '</div>' +
-          '<div style="font-size:12px;color:var(--text3);margin-top:2px;">' + esc(a.driverName || '—') + ' · ' + esc(a.truckName || '—') + '</div></div>' +
+          '<div style="font-size:12px;color:var(--text3);margin-top:2px;">' + esc(a.driverName || '—') + ' · ' + esc(enTruck(a.truckName) || '—') + '</div></div>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">' + accBadge(a) + (a.status !== 'complete' ? '<span style="font-size:10.5px;font-weight:800;color:#fff;background:#EA580C;border-radius:8px;padding:2px 7px;">To review</span>' : '') + '</div></div>' +
           '<div style="font-size:12.5px;margin-top:6px;">Injuries: <b>' + (a.injuries === '' || a.injuries == null ? '?' : esc(a.injuries)) + '</b> · Fatalities: <b>' + esc(a.fatalities || 0) + '</b> · Towed: <b>' + tow + '</b> · Hazmat: <b>' + (a.hazmat === 'yes' ? 'yes' : 'no') + '</b>' +
           (a.policeReport ? ' · Police report #' + esc(a.policeReport) : '') + (a.claimNo ? ' · Claim #' + esc(a.claimNo) + ' (' + ({ open: 'open', closed: 'closed', none: 'no claim' }[a.claimStatus] || '') + ')' : '') + (num(a.repairCost) ? ' · Repair $' + num(a.repairCost).toFixed(2) : '') + '</div>' +
@@ -575,7 +583,7 @@
     var yn = function(v){ return v === 'yes' ? 'Yes' : v === 'unsure' ? 'Unknown' : 'No'; };
     var body = coHeader('ACCIDENT REPORT', (accRecordable(a) ? 'DOT-recordable accident' : 'Incident — not DOT-recordable') + ' · Printed ' + fd(today())) +
       '<h2>Accident register information (49 CFR 390.15)</h2><table>' + row('Date / time', fd(a.date) + (a.time ? ' ' + a.time : '')) + row('City / state', [a.city, a.state].filter(Boolean).join(', ')) + row('Exact location', a.address) +
-      row('Driver', a.driverName) + row('Vehicle', a.truckName) + row('Injuries', a.injuries) + row('Fatalities', a.fatalities || 0) + row('Vehicle towed', yn(a.towed)) + row('Hazardous materials released', yn(a.hazmat)) + '</table>' +
+      row('Driver', a.driverName) + row('Vehicle', enTruck(a.truckName)) + row('Injuries', a.injuries) + row('Fatalities', a.fatalities || 0) + row('Vehicle towed', yn(a.towed)) + row('Hazardous materials released', yn(a.hazmat)) + '</table>' +
       '<h2>Description</h2><p>' + (esc(a.description) || '—') + '</p>' +
       '<h2>Police and other party</h2><table>' + row('Police at scene', yn(a.police)) + row('Police agency', a.policeAgency) + row('Police report number', a.policeReport) + row('Citation issued to our driver', yn(a.citation)) +
       row('Other driver', a.otherParty) + row('Other vehicle plate', a.otherPlate) + row('Other insurance / policy', [a.otherInsurance, a.otherPolicy].filter(Boolean).join(' · ')) + '</table>' +
@@ -687,7 +695,7 @@
     var rec = { id: String(Date.now()), date: v('accd-date') || today(), time: v('accd-time'), city: v('accd-city').trim(), state: v('accd-state').trim().toUpperCase(), address: v('accd-address').trim(),
       lat: _dForm && _dForm.lat || null, lon: _dForm && _dForm.lon || null,
       driverUser: u.username || '', driverName: u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (u.name || u.username || ''),
-      truckId: t ? String(t.id) : '', truckName: t ? t.name + (t.plate ? ' · ' + t.plate : '') : '',
+      truckId: t ? String(t.id) : '', truckName: t ? enTruck(t.name) + (t.plate ? ' · ' + t.plate : '') : '',
       injuries: injSel === 'unsure' ? '' : Math.max(0, Math.round(num(v('accd-injn') || (injSel === 'yes' ? 1 : 0)))), fatalities: 0, injuriesNote: injSel === 'unsure' ? 'driver not sure' : '',
       towed: v('accd-towed'), hazmat: 'no', police: v('accd-police'), policeAgency: v('accd-pagency').trim(), policeReport: v('accd-preport').trim(), citation: v('accd-citation'),
       otherParty: v('accd-oname').trim(), otherPlate: v('accd-oplate').trim(), otherInsurance: v('accd-oins').trim(), otherPolicy: v('accd-opol').trim(),

@@ -34,7 +34,7 @@
   }
   function printHtml(title, body){
     var w = window.open('', '_blank');
-    if (!w){ alert('El navegador bloqueó la ventana para imprimir. Permite ventanas emergentes para esta página.'); return; }
+    if (!w){ alert('The browser blocked the print window. Allow pop-ups for this page.'); return; }
     w.document.write(docHtml(title, body, true)); w.document.close();
   }
   // Convierte el documento en un PDF (Blob) con html2pdf, en un iframe escondido
@@ -149,21 +149,21 @@
     var defName = (s && s.name) || (u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (u.name && !/^admin/i.test(u.name) ? u.name : ''));
     if (s && s.mode === 'type'){ _sigMode = 'type'; _sigFont = s.font || 0; }
     var tab = function(m, l){ return '<button class="btn-sm" onclick="sigMode(\'' + m + '\')" style="' + (_sigMode === m ? 'background:var(--accent);color:#fff;border:none;' : '') + '">' + l + '</button>'; };
-    box.innerHTML = '<div class="card"><div class="card-title">✍️ Mi firma digital</div>' +
-      '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:8px;">Créala una vez. La app la pone sola en la certificación del registro de accidentes, el archivo FMCSA de cada camión, los reportes de accidente y en "Authorized by" de los vouchers de drivers y dispatcher. Cada administrador tiene la suya.</div>' +
-      (s ? '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;"><img src="' + s.png + '" style="height:60px;max-width:260px;object-fit:contain;"><div style="font-size:12.5px;color:#111;"><b>' + esc(s.name || '') + '</b>' + (s.title ? '<br>' + esc(s.title) : '') + '<div style="font-size:11px;color:#64748B;">Guardada ' + fd(s.date || String(s.updatedAt || '').slice(0, 10)) + '</div></div></div>' : '<div style="font-size:12.5px;color:#B45309;font-weight:700;">Todavía no tienes firma guardada.</div>') +
+    box.innerHTML = '<div class="card"><div class="card-title">✍️ My digital signature</div>' +
+      '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:8px;">Create it once. The app adds it automatically to the accident register certification, each truck’s FMCSA maintenance file, accident reports, and "Authorized by" on driver and dispatcher vouchers. Each administrator has their own.</div>' +
+      (s ? '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;"><img src="' + s.png + '" style="height:60px;max-width:260px;object-fit:contain;"><div style="font-size:12.5px;color:#111;"><b>' + esc(s.name || '') + '</b>' + (s.title ? '<br>' + esc(s.title) : '') + '<div style="font-size:11px;color:#64748B;">Saved ' + fd(s.date || String(s.updatedAt || '').slice(0, 10)) + '</div></div></div>' : '<div style="font-size:12.5px;color:#B45309;font-weight:700;">You don’t have a saved signature yet.</div>') +
       '<div id="sig-edit" style="display:' + (s ? 'none' : 'block') + ';margin-top:10px;">' +
-      '<div class="g2"><div class="field"><label>Nombre y apellido</label><input id="sig-name" value="' + esc(defName) + '" placeholder="Ej. Leonardo Juarez" oninput="sigTypedPreview()"/></div><div class="field"><label>Cargo</label><input id="sig-title" value="' + esc((s && s.title) || 'Owner / Safety Manager') + '"/></div></div>' +
-      '<div style="display:flex;gap:6px;margin:8px 0;">' + tab('type', '🔤 Con mi nombre') + tab('draw', '✍️ Dibujarla') + '</div>' +
-      '<div id="sig-type-box" style="display:' + (_sigMode === 'type' ? 'block' : 'none') + ';"><div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px;">ESCOGE UN ESTILO</div><div id="sig-styles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;"></div></div>' +
-      '<div id="sig-draw-box" style="display:' + (_sigMode === 'draw' ? 'block' : 'none') + ';"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3);">FIRMA CON EL DEDO O EL MOUSE</label><canvas id="sig-pad" style="width:100%;max-width:520px;height:160px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas><button class="btn-sm" style="margin-top:6px;" onclick="sigPadClear()">Borrar</button></div>' +
-      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="sigSave(this)">Guardar firma</button>' + (s ? '<button class="btn-sm" onclick="sigRender()">Cancelar</button>' : '') + '</div></div>' +
-      (s ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="sigEdit()">✏️ Cambiar firma</button><button class="btn-sm btn-red-sm" onclick="sigDelete()">Quitar</button></div>' : '') + '</div>';
+      '<div class="g2"><div class="field"><label>First and last name</label><input id="sig-name" value="' + esc(defName) + '" placeholder="e.g. Leonardo Juarez" oninput="sigTypedPreview()"/></div><div class="field"><label>Title</label><input id="sig-title" value="' + esc((s && s.title) || 'Owner / Safety Manager') + '"/></div></div>' +
+      '<div style="display:flex;gap:6px;margin:8px 0;">' + tab('type', '🔤 Use my name') + tab('draw', '✍️ Draw it') + '</div>' +
+      '<div id="sig-type-box" style="display:' + (_sigMode === 'type' ? 'block' : 'none') + ';"><div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px;">CHOOSE A STYLE</div><div id="sig-styles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;"></div></div>' +
+      '<div id="sig-draw-box" style="display:' + (_sigMode === 'draw' ? 'block' : 'none') + ';"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3);">SIGN WITH YOUR FINGER OR MOUSE</label><canvas id="sig-pad" style="width:100%;max-width:520px;height:160px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas><button class="btn-sm" style="margin-top:6px;" onclick="sigPadClear()">Clear</button></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="sigSave(this)">Save signature</button>' + (s ? '<button class="btn-sm" onclick="sigRender()">Cancel</button>' : '') + '</div></div>' +
+      (s ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="sigEdit()">✏️ Change signature</button><button class="btn-sm btn-red-sm" onclick="sigDelete()">Remove</button></div>' : '') + '</div>';
     _sigPad = null;
     if (!s) sigEdit();
   };
   window.sigTypedPreview = function(){
-    var b = $('sig-styles'); if (!b) return; var n = (($('sig-name') || {}).value || '').trim() || 'Nombre Apellido';
+    var b = $('sig-styles'); if (!b) return; var n = (($('sig-name') || {}).value || '').trim() || 'First Last';
     b.innerHTML = SIG_FONTS.map(function(f, i){ return '<button type="button" onclick="sigPickFont(' + i + ')" style="background:#fff;border:2px solid ' + (i === _sigFont ? '#16A34A' : '#CBD5E1') + ';border-radius:12px;padding:10px 8px;cursor:pointer;color:#0F172A;font-family:\'' + f[0] + '\',cursive;font-size:' + Math.round(f[1] * 0.55) + 'px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(n) + '</button>'; }).join('');
   };
   window.sigPickFont = function(i){ _sigFont = i; sigTypedPreview(); };
@@ -179,21 +179,21 @@
   window.sigSave = async function(btn){
     var u = user(); if (!u) return;
     var name = ($('sig-name').value || '').trim(), title = ($('sig-title').value || '').trim();
-    if (!name || name.split(/\s+/).length < 2){ alert('Escribe tu nombre y apellido.'); return; }
+    if (!name || name.split(/\s+/).length < 2){ alert('Type your first and last name.'); return; }
     var png = null;
     if (_sigMode === 'type'){ await sigFontsLoad(); png = typedPng(name, _sigFont); }
-    else { if (!_sigPad || !_sigPad.has){ alert('Firma en el cuadro blanco.'); return; } png = _sigPad.png(); }
-    if (!png){ alert('No se pudo crear la firma. Intenta otra vez.'); return; }
+    else { if (!_sigPad || !_sigPad.has){ alert('Sign in the white box.'); return; } png = _sigPad.png(); }
+    if (!png){ alert('Could not create the signature. Try again.'); return; }
     var rec = { name: name, title: title, png: png, mode: _sigMode, font: _sigMode === 'type' ? _sigFont : null, updatedAt: new Date().toISOString(), date: today() };
-    var d = fb(); if (!d){ alert('Necesitas internet para guardar la firma.'); return; }
-    if (btn){ btn.disabled = true; btn.textContent = 'Guardando…'; }
-    try { await d.collection('signatures').doc(u.username).set(rec); _sig = rec; _sigUser = u.username; try { localStorage.setItem('trucklog_sig_' + u.username, JSON.stringify(rec)); } catch(e){} toast('✓ Firma guardada'); sigRender(); }
-    catch(e){ alert('No se pudo guardar: ' + (e.message || e)); if (btn){ btn.disabled = false; btn.textContent = 'Guardar firma'; } }
+    var d = fb(); if (!d){ alert('You need internet to save the signature.'); return; }
+    if (btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
+    try { await d.collection('signatures').doc(u.username).set(rec); _sig = rec; _sigUser = u.username; try { localStorage.setItem('trucklog_sig_' + u.username, JSON.stringify(rec)); } catch(e){} toast('✓ Signature saved'); sigRender(); }
+    catch(e){ alert('Could not save: ' + (e.message || e)); if (btn){ btn.disabled = false; btn.textContent = 'Save signature'; } }
   };
   window.sigDelete = async function(){
-    var u = user(); if (!u || !confirm('¿Quitar tu firma guardada? Los documentos ya firmados no cambian.')) return;
+    var u = user(); if (!u || !confirm('Remove your saved signature? Documents already signed won’t change.')) return;
     var d = fb(); if (!d) return;
-    try { await d.collection('signatures').doc(u.username).delete(); _sig = false; try { localStorage.removeItem('trucklog_sig_' + u.username); } catch(e){} sigRender(); } catch(e){ alert('No se pudo quitar: ' + (e.message || e)); }
+    try { await d.collection('signatures').doc(u.username).delete(); _sig = false; try { localStorage.removeItem('trucklog_sig_' + u.username); } catch(e){} sigRender(); } catch(e){ alert('Could not remove: ' + (e.message || e)); }
   };
 
   // =====================================================================
@@ -201,14 +201,14 @@
   // =====================================================================
   var SCHED_KEY = 'trucklog_maint_schedule';
   var SCHED_DEFAULT = [
-    { id: 'oil',    name: 'Cambio de aceite y filtro',        en: 'Engine oil & filter change',       kw: 'aceite|oil',                               mi: 10000, mo: 0 },
-    { id: 'grease', name: 'Engrase de chasis',                en: 'Chassis lubrication (grease)',     kw: 'engrase|grease|lubric',                    mi: 10000, mo: 0 },
-    { id: 'fuelf',  name: 'Filtro de combustible',            en: 'Fuel filter',                      kw: 'filtro de combustible|fuel filter|filtro diesel|filtros', mi: 20000, mo: 0 },
-    { id: 'airf',   name: 'Filtro de aire',                   en: 'Air filter',                       kw: 'filtro de aire|air filter|filtros',        mi: 30000, mo: 0 },
-    { id: 'brakes', name: 'Revisión de frenos',               en: 'Brake inspection / adjustment',    kw: 'freno|brake',                              mi: 25000, mo: 6 },
-    { id: 'tires',  name: 'Revisión / rotación de llantas',   en: 'Tire inspection / rotation',       kw: 'llanta|neum|tire|rotaci',                  mi: 25000, mo: 6 },
-    { id: 'cool',   name: 'Refrigerante / radiador',          en: 'Coolant system service',           kw: 'refrigerante|radiador|coolant|anticongel', mi: 0,     mo: 12 },
-    { id: 'annual', name: 'Inspección anual DOT',             en: 'Annual DOT periodic inspection (396.17)', kw: 'inspecci[oó]n (anual|dot)|inspecci[oó]n dot|annual|periodic', mi: 0, mo: 12 }
+    { id: 'oil',    name: 'Engine oil & filter change',        en: 'Engine oil & filter change',       kw: 'aceite|oil',                               mi: 10000, mo: 0 },
+    { id: 'grease', name: 'Chassis lubrication (grease)',                en: 'Chassis lubrication (grease)',     kw: 'engrase|grease|lubric',                    mi: 10000, mo: 0 },
+    { id: 'fuelf',  name: 'Fuel filter',            en: 'Fuel filter',                      kw: 'filtro de combustible|fuel filter|filtro diesel|filtros', mi: 20000, mo: 0 },
+    { id: 'airf',   name: 'Air filter',                   en: 'Air filter',                       kw: 'filtro de aire|air filter|filtros',        mi: 30000, mo: 0 },
+    { id: 'brakes', name: 'Brake inspection / adjustment',               en: 'Brake inspection / adjustment',    kw: 'freno|brake',                              mi: 25000, mo: 6 },
+    { id: 'tires',  name: 'Tire inspection / rotation',   en: 'Tire inspection / rotation',       kw: 'llanta|neum|tire|rotaci',                  mi: 25000, mo: 6 },
+    { id: 'cool',   name: 'Coolant system service',          en: 'Coolant system service',           kw: 'refrigerante|radiador|coolant|radiator|anticongel', mi: 0,     mo: 12 },
+    { id: 'annual', name: 'Annual DOT inspection',             en: 'Annual DOT periodic inspection (396.17)', kw: 'inspecci[oó]n (anual|dot)|inspecci[oó]n dot|annual|periodic|dot inspection', mi: 0, mo: 12 }
   ];
   function schedLoad(){ try { var s = JSON.parse(localStorage.getItem(SCHED_KEY)); if (Array.isArray(s) && s.length) return s; } catch(e){} return SCHED_DEFAULT.slice(); }
   function schedSave(list){
@@ -237,35 +237,35 @@
     return recs[0] || null;
   }
   function dueInfo(t, item){
-    var L = lastDone(t, item), cur = num(t.mileage), r = { last: L, nextMi: null, nextDate: null, status: 'none', label: 'Sin registro' };
+    var L = lastDone(t, item), cur = num(t.mileage), r = { last: L, nextMi: null, nextDate: null, status: 'none', label: 'No record' };
     var annualDoc = item.id === 'annual' ? _tdocs[t.id] : null;
     if (!L && !(annualDoc && annualDoc.exp)) return r;
     var st = 'ok', parts = [];
     if (L && item.mi > 0 && num(L.mileage) > 0){
       r.nextMi = num(L.mileage) + item.mi; var left = r.nextMi - cur;
-      parts.push(left <= 0 ? 'vencido por ' + Math.abs(left).toLocaleString('en-US') + ' mi' : 'faltan ' + left.toLocaleString('en-US') + ' mi');
+      parts.push(left <= 0 ? Math.abs(left).toLocaleString('en-US') + ' mi overdue' : left.toLocaleString('en-US') + ' mi left');
       if (left <= 0) st = 'overdue'; else if (left <= 1000) st = 'soon';
     }
     if (item.mo > 0 && (L || annualDoc)){
       r.nextDate = (annualDoc && annualDoc.exp) ? annualDoc.exp : addMonths(L.date, item.mo);
       if (L && annualDoc && annualDoc.exp && addMonths(L.date, item.mo) > annualDoc.exp) r.nextDate = addMonths(L.date, item.mo);
       var dd = daysTo(r.nextDate);
-      parts.push(dd < 0 ? 'venció ' + fd(r.nextDate) : 'vence ' + fd(r.nextDate));
+      parts.push(dd < 0 ? 'expired ' + fd(r.nextDate) : 'due ' + fd(r.nextDate));
       if (dd < 0) st = 'overdue'; else if (dd <= 30 && st !== 'overdue') st = 'soon';
     }
-    if (L && item.mi > 0 && !(num(L.mileage) > 0) && !(item.mo > 0)){ parts.push('falta el millaje del último servicio'); st = 'nomi'; }
-    r.status = st; r.label = parts.join(' · ') || 'Al día';
+    if (L && item.mi > 0 && !(num(L.mileage) > 0) && !(item.mo > 0)){ parts.push('last service has no mileage'); st = 'nomi'; }
+    r.status = st; r.label = parts.join(' · ') || 'Up to date';
     return r;
   }
   var ST_COL = { overdue: '#B91C1C', soon: '#B45309', ok: '#16A34A', none: '#64748B', nomi: '#B45309' };
   var ST_ICO = { overdue: '❌', soon: '⚠️', ok: '✅', none: '➖', nomi: '⚠️' };
-  var ID_FIELDS = [['unitNo', 'Número de unidad', 'Ej. 1'], ['vehMake', 'Marca', 'Ej. Freightliner'], ['vehModel', 'Modelo', 'Ej. M2 106'], ['vehYear', 'Año', 'Ej. 2015'],
-    ['vin', 'VIN (número de serie)', '17 caracteres'], ['tireSize', 'Medida de llantas', 'Ej. 11R22.5'], ['owner', 'Dueño (si no es la compañía)', 'Vacío = ' + coName()]];
+  var ID_FIELDS = [['unitNo', 'Unit number', 'e.g. 1'], ['vehMake', 'Make', 'e.g. Freightliner'], ['vehModel', 'Model', 'e.g. M2 106'], ['vehYear', 'Year', 'e.g. 2015'],
+    ['vin', 'VIN (serial number)', '17 characters'], ['tireSize', 'Tire size', 'e.g. 11R22.5'], ['owner', 'Owner (if not the company)', 'Blank = ' + coName()]];
 
   window.fmSet = function(id, field, val){
     var T = trucks(), t = T.find(function(x){ return String(x.id) === String(id); }); if (!t) return;
     t[field] = field === 'vin' ? String(val || '').trim().toUpperCase() : String(val || '').trim(); saveTrucks(T);
-    if (field === 'vin' && t.vin && t.vin.length !== 17) toast('Ojo: el VIN normalmente tiene 17 caracteres (este tiene ' + t.vin.length + ').', '#B45309');
+    if (field === 'vin' && t.vin && t.vin.length !== 17) toast('Note: a VIN normally has 17 characters (this one has ' + t.vin.length + ').', '#B45309');
     fmRender();
   };
   window.fmSchedSet = function(i, field, val){
@@ -274,44 +274,44 @@
     if (field === 'name' && !L[i].kw) L[i].kw = L[i].name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '');
     schedSave(L); fmRender();
   };
-  window.fmSchedAdd = function(){ var L = schedLoad(); L.push({ id: 'c' + Date.now(), name: 'Servicio nuevo', en: '', kw: 'servicio nuevo', mi: 0, mo: 12 }); schedSave(L); fmRender(); };
-  window.fmSchedDel = function(i){ var L = schedLoad(); if (!L[i] || !confirm('¿Quitar "' + L[i].name + '" del programa?')) return; L.splice(i, 1); schedSave(L); fmRender(); };
-  window.fmSchedReset = function(){ if (!confirm('¿Volver al programa original?')) return; schedSave(SCHED_DEFAULT.slice()); fmRender(); };
+  window.fmSchedAdd = function(){ var L = schedLoad(); L.push({ id: 'c' + Date.now(), name: 'New service', en: 'New service', kw: 'new service', mi: 0, mo: 12 }); schedSave(L); fmRender(); };
+  window.fmSchedDel = function(i){ var L = schedLoad(); if (!L[i] || !confirm('Remove "' + (L[i].en || L[i].name) + '" from the schedule?')) return; L.splice(i, 1); schedSave(L); fmRender(); };
+  window.fmSchedReset = function(){ if (!confirm('Reset to the original schedule?')) return; schedSave(SCHED_DEFAULT.slice()); fmRender(); };
 
   window.fmRender = function(){
     var box = $('mt-fmcsa'); if (!box) return;
     // agrega los servicios del programa a la lista de "Tipo de servicio"
-    try { var dl = $('mt-cat-list'); if (dl){ var have = [].map.call(dl.options, function(o){ return o.value; }); schedLoad().concat([{ name: 'Inspección en carretera (roadside)' }, { name: 'Reparación' }]).forEach(function(it){ if (have.indexOf(it.name) < 0){ var o = document.createElement('option'); o.value = it.name; dl.appendChild(o); } }); } } catch(e){}
+    try { var dl = $('mt-cat-list'); if (dl){ var have = [].map.call(dl.options, function(o){ return o.value; }); schedLoad().concat([{ name: 'Roadside inspection' }, { name: 'Repair' }]).forEach(function(it){ if (have.indexOf(it.name) < 0){ var o = document.createElement('option'); o.value = it.name; dl.appendChild(o); } }); } } catch(e){}
     schedSync().then(function(ch){ if (ch) fmRender(); });
     truckDocsSync().then(function(ch){ if (ch) fmRender(); });
     var S = schedLoad(), T = trucks().filter(inUse);
     var inp = 'padding:6px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--bg2);color:var(--text);font-size:13px;width:100%;box-sizing:border-box;';
-    var html = '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:10px;">FMCSA (49 CFR 396.3) pide un archivo por cada camión con: identificación, el programa de inspecciones y mantenimiento con sus fechas, y el historial de cada inspección y reparación. Se guarda 1 año, y 6 meses más después de que el camión sale de la compañía. Se entrega cuando lo pidan en una auditoría.</div>';
+    var html = '<div style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:10px;">FMCSA (49 CFR 396.3) requires a file for each truck with: identification, the inspection and maintenance schedule with due dates, and a record of every inspection and repair. Keep it 1 year, and 6 more months after the truck leaves the company. Hand it over when requested in an audit.</div>';
     T.forEach(function(t){
       var missing = ID_FIELDS.filter(function(f){ return f[0] !== 'owner' && f[0] !== 'unitNo' && !t[f[0]]; }).length;
       var sched = S.map(function(it){ return { it: it, d: dueInfo(t, it) }; });
       var bad = sched.filter(function(x){ return x.d.status === 'overdue'; }).length, soon = sched.filter(function(x){ return x.d.status === 'soon'; }).length;
       html += '<div style="border:1px solid var(--border2);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--bg3);">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div style="font-size:15px;font-weight:800;">🚚 ' + esc(t.name) + (t.plate ? ' · ' + esc(t.plate) : '') + '</div>' +
-        '<button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="fmPrint(\'' + esc(t.id) + '\')">🖨️ Imprimir archivo FMCSA</button></div>' +
-        '<div style="font-size:12px;margin:4px 0 8px;">' + (bad ? '<span style="color:#B91C1C;font-weight:700;">❌ ' + bad + ' servicio' + (bad !== 1 ? 's' : '') + ' vencido' + (bad !== 1 ? 's' : '') + '</span> ' : '') + (soon ? '<span style="color:#B45309;font-weight:700;">⚠️ ' + soon + ' por vencer</span> ' : '') + (missing ? '<span style="color:#B45309;font-weight:700;">· faltan ' + missing + ' dato' + (missing !== 1 ? 's' : '') + ' de identificación</span>' : '') + (!bad && !soon && !missing ? '<span style="color:#16A34A;font-weight:700;">✅ Archivo completo</span>' : '') + '</div>' +
-        '<details' + (missing ? ' open' : '') + '><summary style="font-size:13px;font-weight:800;cursor:pointer;">Identificación del camión</summary>' +
+        '<button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="fmPrint(\'' + esc(t.id) + '\')">🖨️ Print FMCSA file</button></div>' +
+        '<div style="font-size:12px;margin:4px 0 8px;">' + (bad ? '<span style="color:#B91C1C;font-weight:700;">❌ ' + bad + ' service' + (bad !== 1 ? 's' : '') + ' overdue</span> ' : '') + (soon ? '<span style="color:#B45309;font-weight:700;">⚠️ ' + soon + ' due soon</span> ' : '') + (missing ? '<span style="color:#B45309;font-weight:700;">· ' + missing + ' identification field' + (missing !== 1 ? 's' : '') + ' missing</span>' : '') + (!bad && !soon && !missing ? '<span style="color:#16A34A;font-weight:700;">✅ File complete</span>' : '') + '</div>' +
+        '<details' + (missing ? ' open' : '') + '><summary style="font-size:13px;font-weight:800;cursor:pointer;">Truck identification</summary>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px;">' +
-        ID_FIELDS.map(function(f){ var v = t[f[0]] || (f[0] === 'unitNo' ? '' : ''); return '<div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">' + esc(f[1]) + (f[0] !== 'owner' && f[0] !== 'unitNo' && !v ? ' <span style="color:#B45309;">· falta</span>' : '') + '</label><input type="text" value="' + esc(v) + '" placeholder="' + esc(f[0] === 'unitNo' ? t.name : f[2]) + '" onchange="fmSet(\'' + esc(t.id) + '\',\'' + f[0] + '\',this.value)" style="' + inp + '"/></div>'; }).join('') +
-        '<div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">GVWR (lb)</label><div style="padding:7px 0;font-size:13px;">' + (t.gvwr ? Number(t.gvwr).toLocaleString('en-US') + ' lb' : '<span style="color:var(--text3);">se pone en Auditoría FMCSA</span>') + '</div></div>' +
-        '</div><div style="font-size:11px;color:var(--text3);margin-top:6px;">"Dueño" solo se llena si el camión no está a nombre de la compañía (por ejemplo, si está a nombre personal). Si se deja vacío, el archivo dice que es de ' + esc(coName()) + '.</div></details>' +
-        '<div style="font-size:13px;font-weight:800;margin:10px 0 4px;">Programa preventivo · ' + num(t.mileage).toLocaleString('en-US') + ' mi hoy</div>' +
-        sched.map(function(x){ var L = x.d.last; return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><div style="flex:1;min-width:0;">' + ST_ICO[x.d.status] + ' ' + esc(x.it.name) +
-          '<div style="font-size:11px;color:var(--text3);">Cada ' + [x.it.mi ? x.it.mi.toLocaleString('en-US') + ' mi' : '', x.it.mo ? x.it.mo + ' mes' + (x.it.mo !== 1 ? 'es' : '') : ''].filter(Boolean).join(' o ') + (L ? ' · último ' + fd(L.date) + (num(L.mileage) ? ' a ' + num(L.mileage).toLocaleString('en-US') + ' mi' : '') : '') + '</div></div>' +
+        ID_FIELDS.map(function(f){ var v = t[f[0]] || (f[0] === 'unitNo' ? '' : ''); return '<div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">' + esc(f[1]) + (f[0] !== 'owner' && f[0] !== 'unitNo' && !v ? ' <span style="color:#B45309;">· missing</span>' : '') + '</label><input type="text" value="' + esc(v) + '" placeholder="' + esc(f[0] === 'unitNo' ? t.name : f[2]) + '" onchange="fmSet(\'' + esc(t.id) + '\',\'' + f[0] + '\',this.value)" style="' + inp + '"/></div>'; }).join('') +
+        '<div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">GVWR (lb)</label><div style="padding:7px 0;font-size:13px;">' + (t.gvwr ? Number(t.gvwr).toLocaleString('en-US') + ' lb' : '<span style="color:var(--text3);">set it in FMCSA Audit</span>') + '</div></div>' +
+        '</div><div style="font-size:11px;color:var(--text3);margin-top:6px;">Fill in "Owner" only if the truck is not titled to the company (for example, if it is in a personal name). If left blank, the file says it belongs to ' + esc(coName()) + '.</div></details>' +
+        '<div style="font-size:13px;font-weight:800;margin:10px 0 4px;">Preventive schedule · ' + num(t.mileage).toLocaleString('en-US') + ' mi today</div>' +
+        sched.map(function(x){ var L = x.d.last; return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><div style="flex:1;min-width:0;">' + ST_ICO[x.d.status] + ' ' + esc(x.it.en || x.it.name) +
+          '<div style="font-size:11px;color:var(--text3);">Every ' + [x.it.mi ? x.it.mi.toLocaleString('en-US') + ' mi' : '', x.it.mo ? x.it.mo + ' month' + (x.it.mo !== 1 ? 's' : '') : ''].filter(Boolean).join(' or ') + (L ? ' · last ' + fd(L.date) + (num(L.mileage) ? ' at ' + num(L.mileage).toLocaleString('en-US') + ' mi' : '') : '') + '</div></div>' +
           '<div style="font-size:11.5px;font-weight:700;color:' + ST_COL[x.d.status] + ';text-align:right;white-space:nowrap;">' + esc(x.d.label) + '</div></div>'; }).join('') +
         '</div>';
     });
-    if (!T.length) html += '<div class="empty">No hay camiones en uso.</div>';
-    html += '<details style="margin-top:4px;"><summary style="font-size:13px;font-weight:800;cursor:pointer;">⚙️ Editar el programa preventivo (aplica a todos los camiones)</summary><div style="overflow-x:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px;">' +
-      '<tr style="font-size:10.5px;color:var(--text3);text-transform:uppercase;text-align:left;"><th style="padding:4px;">Servicio</th><th style="padding:4px;width:90px;">Cada (mi)</th><th style="padding:4px;width:80px;">Cada (meses)</th><th style="padding:4px;">Palabras que lo reconocen</th><th></th></tr>' +
-      S.map(function(it, i){ return '<tr><td style="padding:3px;"><input value="' + esc(it.name) + '" onchange="fmSchedSet(' + i + ',\'name\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><input type="number" min="0" value="' + (it.mi || 0) + '" onchange="fmSchedSet(' + i + ',\'mi\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><input type="number" min="0" value="' + (it.mo || 0) + '" onchange="fmSchedSet(' + i + ',\'mo\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><input value="' + esc(it.kw) + '" onchange="fmSchedSet(' + i + ',\'kw\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><button class="btn-sm btn-red-sm" style="padding:3px 8px;" onclick="fmSchedDel(' + i + ')">✕</button></td></tr>'; }).join('') +
-      '</table></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="fmSchedAdd()">+ Agregar servicio</button><button class="btn-sm" onclick="fmSchedReset()">Volver al original</button></div>' +
-      '<div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.4;">Pon 0 si no aplica. Cada servicio se reconoce en el historial por el "Tipo de servicio" o la descripción (las palabras se separan con |). Para que cuente, registra el servicio abajo con su millaje.</div></details>';
+    if (!T.length) html += '<div class="empty">No trucks in use.</div>';
+    html += '<details style="margin-top:4px;"><summary style="font-size:13px;font-weight:800;cursor:pointer;">⚙️ Edit the preventive schedule (applies to all trucks)</summary><div style="overflow-x:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px;">' +
+      '<tr style="font-size:10.5px;color:var(--text3);text-transform:uppercase;text-align:left;"><th style="padding:4px;">Service</th><th style="padding:4px;width:90px;">Every (mi)</th><th style="padding:4px;width:80px;">Every (months)</th><th style="padding:4px;">Words that match it</th><th></th></tr>' +
+      S.map(function(it, i){ return '<tr><td style="padding:3px;"><input value="' + esc(it.en || it.name) + '" onchange="fmSchedSet(' + i + ',\'en\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><input type="number" min="0" value="' + (it.mi || 0) + '" onchange="fmSchedSet(' + i + ',\'mi\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><input type="number" min="0" value="' + (it.mo || 0) + '" onchange="fmSchedSet(' + i + ',\'mo\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><input value="' + esc(it.kw) + '" onchange="fmSchedSet(' + i + ',\'kw\',this.value)" style="' + inp + '"/></td><td style="padding:3px;"><button class="btn-sm btn-red-sm" style="padding:3px 8px;" onclick="fmSchedDel(' + i + ')">✕</button></td></tr>'; }).join('') +
+      '</table></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="fmSchedAdd()">+ Add service</button><button class="btn-sm" onclick="fmSchedReset()">Reset to original</button></div>' +
+      '<div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.4;">Use 0 if it doesn’t apply. Each service is matched in the history by its "Service type" or description (separate words with |). For it to count, log the service below with its mileage.</div></details>';
     box.innerHTML = html;
   };
 
@@ -356,7 +356,7 @@
     catch(e){ console.warn('accidents', e); }
     return _acc || [];
   }
-  async function accSave(rec){ var d = fb(); if (!d) throw new Error('Sin conexión con la base de datos'); rec.updatedAt = new Date().toISOString(); await d.collection('accidents').doc(String(rec.id)).set(clean(rec)); _accAt = 0; }
+  async function accSave(rec){ var d = fb(); if (!d) throw new Error('No database connection'); rec.updatedAt = new Date().toISOString(); await d.collection('accidents').doc(String(rec.id)).set(clean(rec)); _accAt = 0; }
   function accRecordable(a){ return num(a.fatalities) > 0 || num(a.injuries) > 0 || a.towed === 'yes'; }
   function threeYearsAgo(){ var d = new Date(); d.setFullYear(d.getFullYear() - 3); return iso(d); }
   async function accUploadFiles(fileList, label, onEach){
@@ -387,8 +387,8 @@
   }
   function notifyAccident(rec){
     try {
-      var msg = '🚨 Accidente reportado: ' + (rec.driverName || '') + ' · ' + (rec.truckName || '') + ' · ' + [rec.city, rec.state].filter(Boolean).join(', ') +
-        ' · heridos: ' + (rec.injuries === '' || rec.injuries == null ? '?' : rec.injuries) + ' · grúa: ' + ({ yes: 'sí', no: 'no', unsure: 'no sabe' }[rec.towed] || '?');
+      var msg = '🚨 Accident reported: ' + (rec.driverName || '') + ' · ' + (rec.truckName || '') + ' · ' + [rec.city, rec.state].filter(Boolean).join(', ') +
+        ' · injured: ' + (rec.injuries === '' || rec.injuries == null ? '?' : rec.injuries) + ' · towed: ' + ({ yes: 'yes', no: 'no', unsure: 'not sure' }[rec.towed] || '?');
       var n = { type: 'accident', accId: String(rec.id), driverName: rec.driverName || '', city1: rec.city || '', state1: rec.state || '', city2: '', msg: msg, text: msg, ts: new Date().toISOString(), read: false };
       if (typeof tgAddNotif === 'function') tgAddNotif(typeof sanitizeForFirestore === 'function' ? sanitizeForFirestore(n) : clean(n)).catch(function(){});
     } catch(e){}
@@ -413,98 +413,98 @@
   window.accFormChange = function(){ if (!_accEdit) return; accReadForm(); var b = $('acc-dot-badge'); if (b) b.innerHTML = accBadge(_accEdit); };
   window.accFormFiles = async function(input){
     accReadForm(); var st = $('acc-up-msg'); var n = input.files.length; if (!n) return; var done = 0;
-    if (st) st.textContent = '☁️ Subiendo ' + n + ' archivo' + (n !== 1 ? 's' : '') + '…';
-    await accUploadFiles(input.files, 'Accidente_' + (_accEdit.date || today()), function(o, err){ done++; if (o) _accEdit.files.push(o); if (st) st.textContent = err ? 'No se pudo subir un archivo: ' + (err.message || err) : '☁️ ' + done + ' de ' + n + ' listo' + (done !== 1 ? 's' : ''); });
+    if (st) st.textContent = '☁️ Uploading ' + n + ' file' + (n !== 1 ? 's' : '') + '…';
+    await accUploadFiles(input.files, 'Accidente_' + (_accEdit.date || today()), function(o, err){ done++; if (o) _accEdit.files.push(o); if (st) st.textContent = err ? 'Could not upload a file: ' + (err.message || err) : '☁️ ' + done + ' of ' + n + ' done'; });
     input.value = ''; accRender();
   };
-  window.accFormDelFile = function(i){ accReadForm(); if (!confirm('¿Quitar este archivo del accidente? (sigue en Drive)')) return; _accEdit.files.splice(i, 1); accRender(); };
+  window.accFormDelFile = function(i){ accReadForm(); if (!confirm('Remove this file from the accident? (it stays in Drive)')) return; _accEdit.files.splice(i, 1); accRender(); };
   window.accFormSave = async function(){
     var e = accReadForm(); if (!e) return;
-    if (!e.date){ alert('Pon la fecha del accidente.'); return; }
-    if (!e.city || !e.state){ alert('Pon la ciudad y el estado (FMCSA lo pide en el registro).'); return; }
-    if (!e.driverUser && !e.driverName){ alert('Escoge el driver.'); return; }
+    if (!e.date){ alert('Enter the accident date.'); return; }
+    if (!e.city || !e.state){ alert('Enter the city and state (FMCSA requires it in the register).'); return; }
+    if (!e.driverUser && !e.driverName){ alert('Choose the driver.'); return; }
     e.status = 'complete'; e.reviewedAt = e.reviewedAt || new Date().toISOString(); e.recordable = accRecordable(e);
-    try { await accSave(e); _accEdit = null; toast('✓ Accidente guardado'); accRender(true); } catch(err){ alert('No se pudo guardar: ' + (err.message || err)); }
+    try { await accSave(e); _accEdit = null; toast('✓ Accident saved'); accRender(true); } catch(err){ alert('Could not save: ' + (err.message || err)); }
   };
   window.accDelete = async function(id){
-    if (!confirm('¿Borrar este accidente del registro? FMCSA pide guardar cada accidente 3 años: bórralo solo si se registró por error.')) return;
-    var d = fb(); if (!d) return; try { await d.collection('accidents').doc(String(id)).delete(); _accAt = 0; accRender(true); } catch(e){ alert('No se pudo borrar: ' + (e.message || e)); }
+    if (!confirm('Delete this accident from the register? FMCSA requires keeping each accident for 3 years: delete it only if it was entered by mistake.')) return;
+    var d = fb(); if (!d) return; try { await d.collection('accidents').doc(String(id)).delete(); _accAt = 0; accRender(true); } catch(e){ alert('Could not delete: ' + (e.message || e)); }
   };
   window.accSetFilter = function(v){ _accFilter = v; accRender(); };
   function accBadge(a){
-    return accRecordable(a) ? '<span style="font-size:10.5px;font-weight:800;color:#fff;background:#DC2626;border-radius:8px;padding:2px 7px;">Cuenta para DOT</span>'
-      : '<span style="font-size:10.5px;font-weight:800;color:#475569;background:#E2E8F0;border-radius:8px;padding:2px 7px;">Incidente (no cuenta para DOT)</span>';
+    return accRecordable(a) ? '<span style="font-size:10.5px;font-weight:800;color:#fff;background:#DC2626;border-radius:8px;padding:2px 7px;">DOT recordable</span>'
+      : '<span style="font-size:10.5px;font-weight:800;color:#475569;background:#E2E8F0;border-radius:8px;padding:2px 7px;">Incident (not DOT recordable)</span>';
   }
   function sel(id, val, opts){ return '<select id="acc-f-' + id + '" onchange="accFormChange()">' + opts.map(function(o){ return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
   function fld(label, inner, full){ return '<div class="field"' + (full ? ' style="grid-column:1/-1;"' : '') + '><label>' + label + '</label>' + inner + '</div>'; }
   function txt(id, val, ph, type){ return '<input type="' + (type || 'text') + '" id="acc-f-' + id + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph || '') + '" onchange="accFormChange()"' + (type === 'number' ? ' min="0" step="any" inputmode="decimal"' : '') + '/>'; }
-  var YN = [['no', 'No'], ['yes', 'Sí']];
+  var YN = [['no', 'No'], ['yes', 'Yes']];
   function formHtml(e){
     var drv = users().filter(function(u){ return u.role !== 'admin' && u.role !== 'dispatch' && u.role !== 'contador'; });
     if (e.driverUser && !drv.some(function(u){ return u.username === e.driverUser; })){ var me = users().find(function(u){ return u.username === e.driverUser; }); if (me) drv.push(me); }
     if (!drv.some(function(u){ return u.role === 'admin'; })) users().filter(function(u){ return u.role === 'admin'; }).forEach(function(u){ drv.push(u); });
     return '<div class="card" id="acc-form" style="border:2px solid var(--accent);">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><div class="card-title" style="margin:0;">' + (e.source === 'driver' && e.status !== 'complete' ? '📝 Completar reporte del driver' : (_acc || []).some(function(x){ return String(x.id) === String(e.id); }) ? '✏️ Editar accidente' : '➕ Registrar accidente') + '</div><span id="acc-dot-badge">' + accBadge(e) + '</span></div>' +
-      (e.source === 'driver' ? '<div style="font-size:12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 9px;margin-bottom:8px;">Lo reportó el driver el ' + fd(String(e.createdAt || '').slice(0, 10)) + '. Revisa y completa los datos; al guardar queda como revisado.</div>' : '') +
-      '<div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">Lo que pide FMCSA</div><div class="g2">' +
-      fld('Fecha', txt('date', e.date, '', 'date')) + fld('Hora', txt('time', e.time, '', 'time')) +
-      fld('Ciudad (o la más cercana)', txt('city', e.city, 'Ej. Houston')) + fld('Estado', txt('state', e.state, 'TX')) +
-      fld('Driver', sel('driverUser', e.driverUser || '', [['', '— Escoge —']].concat(drv.map(function(u){ return [u.username, nameOfUser(u)]; })))) +
-      fld('Camión', sel('truckId', e.truckId || '', [['', '— Escoge —']].concat(trucks().map(function(t){ return [String(t.id), t.name + (t.plate ? ' · ' + t.plate : '')]; })))) +
-      fld('Número de heridos', txt('injuries', e.injuries, '0', 'number')) + fld('Número de muertos', txt('fatalities', e.fatalities, '0', 'number')) +
-      fld('¿Algún vehículo salió en grúa?', sel('towed', e.towed || 'no', [['no', 'No'], ['yes', 'Sí'], ['unsure', 'No se sabe']])) +
-      fld('¿Se derramó material peligroso?', sel('hazmat', e.hazmat || 'no', [['no', 'No'], ['yes', 'Sí']])) +
-      '</div><div style="font-size:11px;color:var(--text3);margin:2px 0 8px;">"Heridos" = personas que recibieron atención médica fuera del lugar. El diésel del propio tanque no cuenta como material peligroso.</div>' +
-      '<div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">Qué pasó</div><div class="g2">' +
-      fld('Lugar exacto (calle, autopista, milla)', txt('address', e.address, 'Ej. I-10 W milla 742'), true) +
-      fld('Descripción', '<textarea id="acc-f-description" rows="3" onchange="accFormChange()" style="width:100%;box-sizing:border-box;">' + esc(e.description || '') + '</textarea>', true) +
-      '</div><div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">Policía y el otro vehículo</div><div class="g2">' +
-      fld('¿Llegó la policía?', sel('police', e.police || 'no', YN)) + fld('Agencia de policía', txt('policeAgency', e.policeAgency, 'Ej. Houston PD')) +
-      fld('Número de reporte de policía', txt('policeReport', e.policeReport, '')) + fld('¿Le dieron ticket a nuestro driver?', sel('citation', e.citation || 'no', YN)) +
-      fld('Otro conductor (nombre y teléfono)', txt('otherParty', e.otherParty, '')) + fld('Placa del otro vehículo', txt('otherPlate', e.otherPlate, '')) +
-      fld('Aseguranza del otro', txt('otherInsurance', e.otherInsurance, '')) + fld('Póliza del otro', txt('otherPolicy', e.otherPolicy, '')) +
-      '</div><div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">Seguro y costos</div><div class="g2">' +
-      fld('Número de claim', txt('claimNo', e.claimNo, '')) + fld('Estado del reclamo', sel('claimStatus', e.claimStatus || 'none', [['none', 'Sin reclamo'], ['open', 'Abierto'], ['closed', 'Cerrado']])) +
-      fld('Costo de reparación ($)', txt('repairCost', e.repairCost, '0.00', 'number')) + fld('Deducible ($)', txt('deductible', e.deductible, '0.00', 'number')) +
-      fld('Días que el camión estuvo parado', txt('daysOut', e.daysOut, '0', 'number')) + fld('Notas', txt('notes', e.notes, '')) +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><div class="card-title" style="margin:0;">' + (e.source === 'driver' && e.status !== 'complete' ? '📝 Complete driver report' : (_acc || []).some(function(x){ return String(x.id) === String(e.id); }) ? '✏️ Edit accident' : '➕ Log accident') + '</div><span id="acc-dot-badge">' + accBadge(e) + '</span></div>' +
+      (e.source === 'driver' ? '<div style="font-size:12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 9px;margin-bottom:8px;">Reported by the driver on ' + fd(String(e.createdAt || '').slice(0, 10)) + '. Review and complete it; saving marks it as reviewed.</div>' : '') +
+      '<div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">What FMCSA requires</div><div class="g2">' +
+      fld('Date', txt('date', e.date, '', 'date')) + fld('Time', txt('time', e.time, '', 'time')) +
+      fld('City (or nearest)', txt('city', e.city, 'e.g. Houston')) + fld('State', txt('state', e.state, 'TX')) +
+      fld('Driver', sel('driverUser', e.driverUser || '', [['', '— Choose —']].concat(drv.map(function(u){ return [u.username, nameOfUser(u)]; })))) +
+      fld('Truck', sel('truckId', e.truckId || '', [['', '— Choose —']].concat(trucks().map(function(t){ return [String(t.id), t.name + (t.plate ? ' · ' + t.plate : '')]; })))) +
+      fld('Number of injuries', txt('injuries', e.injuries, '0', 'number')) + fld('Number of fatalities', txt('fatalities', e.fatalities, '0', 'number')) +
+      fld('Was any vehicle towed?', sel('towed', e.towed || 'no', [['no', 'No'], ['yes', 'Yes'], ['unsure', 'Unknown']])) +
+      fld('Hazardous materials released?', sel('hazmat', e.hazmat || 'no', [['no', 'No'], ['yes', 'Yes']])) +
+      '</div><div style="font-size:11px;color:var(--text3);margin:2px 0 8px;">"Injuries" = people who received medical treatment away from the scene. Fuel spilled from the vehicle’s own tanks does not count as hazardous materials.</div>' +
+      '<div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">What happened</div><div class="g2">' +
+      fld('Exact location (street, highway, mile marker)', txt('address', e.address, 'e.g. I-10 W mile 742'), true) +
+      fld('Description', '<textarea id="acc-f-description" rows="3" onchange="accFormChange()" style="width:100%;box-sizing:border-box;">' + esc(e.description || '') + '</textarea>', true) +
+      '</div><div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">Police and other vehicle</div><div class="g2">' +
+      fld('Police at scene?', sel('police', e.police || 'no', YN)) + fld('Police agency', txt('policeAgency', e.policeAgency, 'e.g. Houston PD')) +
+      fld('Police report number', txt('policeReport', e.policeReport, '')) + fld('Citation issued to our driver?', sel('citation', e.citation || 'no', YN)) +
+      fld('Other driver (name and phone)', txt('otherParty', e.otherParty, '')) + fld('Other vehicle plate', txt('otherPlate', e.otherPlate, '')) +
+      fld('Other insurance company', txt('otherInsurance', e.otherInsurance, '')) + fld('Other policy number', txt('otherPolicy', e.otherPolicy, '')) +
+      '</div><div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:6px 0 2px;">Insurance and costs</div><div class="g2">' +
+      fld('Claim number', txt('claimNo', e.claimNo, '')) + fld('Claim status', sel('claimStatus', e.claimStatus || 'none', [['none', 'No claim'], ['open', 'Open'], ['closed', 'Closed']])) +
+      fld('Repair cost ($)', txt('repairCost', e.repairCost, '0.00', 'number')) + fld('Deductible ($)', txt('deductible', e.deductible, '0.00', 'number')) +
+      fld('Days out of service', txt('daysOut', e.daysOut, '0', 'number')) + fld('Notes', txt('notes', e.notes, '')) +
       '</div>' +
-      '<div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:10px 0 2px;">Fotos y reportes (policía, seguro, estado)</div>' +
+      '<div style="font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;margin:10px 0 2px;">Photos and reports (police, insurance, state)</div>' +
       filesHtml(e.files, 'accFormDelFile') +
-      '<div style="margin-top:8px;"><input type="file" id="acc-f-files" multiple accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;" onchange="accFormFiles(this)"/><label for="acc-f-files" class="btn-sm" style="display:inline-block;cursor:pointer;">📎 Agregar fotos o PDF</label> <span id="acc-up-msg" style="font-size:11px;color:var(--text3);"></span></div>' +
-      '<div style="font-size:11px;color:var(--text3);margin-top:4px;">FMCSA pide guardar junto al registro las copias de los reportes que pidió el estado, la policía o el seguro.</div>' +
-      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;"><button class="btn-save" style="width:auto;padding:10px 22px;margin:0;" onclick="accFormSave()">Guardar</button><button class="btn-sm" onclick="accCancel()">Cancelar</button></div></div>';
+      '<div style="margin-top:8px;"><input type="file" id="acc-f-files" multiple accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;" onchange="accFormFiles(this)"/><label for="acc-f-files" class="btn-sm" style="display:inline-block;cursor:pointer;">📎 Add photos or PDF</label> <span id="acc-up-msg" style="font-size:11px;color:var(--text3);"></span></div>' +
+      '<div style="font-size:11px;color:var(--text3);margin-top:4px;">FMCSA requires keeping copies of accident reports required by the state, police or insurers with the register.</div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;"><button class="btn-save" style="width:auto;padding:10px 22px;margin:0;" onclick="accFormSave()">Save</button><button class="btn-sm" onclick="accCancel()">Cancel</button></div></div>';
   }
   window.accRender = async function(force){
     var box = $('acc-page'); if (!box) return;
     var u = user(); if (!u || u.role !== 'admin'){ try { sidebarNav('home'); } catch(e){} return; }
-    if (!fb()){ box.innerHTML = '<div class="card"><div class="empty">Necesitas internet para ver los accidentes.</div></div>'; return; }
-    if (!_acc) box.innerHTML = '<div class="card"><div class="empty">Cargando…</div></div>';
+    if (!fb()){ box.innerHTML = '<div class="card"><div class="empty">You need internet to see accidents.</div></div>'; return; }
+    if (!_acc) box.innerHTML = '<div class="card"><div class="empty">Loading…</div></div>';
     var all = await accLoad(force), from3 = threeYearsAgo();
     var rec3 = all.filter(function(a){ return accRecordable(a) && (a.date || '') >= from3; });
     var pend = all.filter(function(a){ return a.status !== 'complete'; });
     var list = all.filter(function(a){ return _accFilter === 'all' ? true : _accFilter === 'dot' ? accRecordable(a) : _accFilter === 'pend' ? a.status !== 'complete' : !accRecordable(a); });
     var tile = function(n, l, c){ return '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:900;color:' + c + ';">' + n + '</div><div style="font-size:11px;color:var(--text3);font-weight:700;">' + l + '</div></div>'; };
-    var html = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div style="font-size:16px;font-weight:800;">🚨 Registro de accidentes</div>' +
-      '<div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.45;max-width:640px;">FMCSA (49 CFR 390.15) pide una lista de los accidentes de los últimos 3 años, con las copias de los reportes de la policía, el estado o el seguro. Para DOT es accidente si hubo un muerto, un herido atendido fuera del lugar, o un vehículo que salió en grúa. Lo demás se guarda aquí como incidente.</div></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="accNew()">+ Registrar accidente</button><button class="btn-sm" onclick="accPrintRegister()">🖨️ Imprimir Accident Register</button></div></div>' +
-      '<div class="g3" style="margin-top:12px;">' + tile(rec3.length, 'Cuentan para DOT (3 años)', rec3.length ? '#DC2626' : '#16A34A') + tile(all.length - all.filter(accRecordable).length, 'Incidentes', '#475569') + tile(pend.length, 'Reportes del driver por revisar', pend.length ? '#B45309' : '#16A34A') + '</div></div>';
+    var html = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div style="font-size:16px;font-weight:800;">🚨 Accident register</div>' +
+      '<div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.45;max-width:640px;">FMCSA (49 CFR 390.15) requires a list of accidents from the last 3 years, with copies of police, state or insurance reports. For DOT, an accident means a fatality, an injury treated away from the scene, or a vehicle towed away. Everything else is kept here as an incident.</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="accNew()">+ Log accident</button><button class="btn-sm" onclick="accPrintRegister()">🖨️ Print Accident Register</button></div></div>' +
+      '<div class="g3" style="margin-top:12px;">' + tile(rec3.length, 'DOT recordable (3 years)', rec3.length ? '#DC2626' : '#16A34A') + tile(all.length - all.filter(accRecordable).length, 'Incidents', '#475569') + tile(pend.length, 'Driver reports to review', pend.length ? '#B45309' : '#16A34A') + '</div></div>';
     try { html += await certHtml(all); } catch(e){ console.warn('cert', e); }
-    if (pend.length && !_accEdit) html += '<div class="card" style="border:2px solid #FDBA74;background:#FFF7ED;"><div style="font-weight:800;color:#9A3412;">📝 ' + pend.length + ' reporte' + (pend.length !== 1 ? 's' : '') + ' del driver por revisar</div><div style="font-size:12px;color:#7C2D12;margin-top:2px;">Ábrelo, completa lo que falte (policía, seguro) y guárdalo.</div></div>';
+    if (pend.length && !_accEdit) html += '<div class="card" style="border:2px solid #FDBA74;background:#FFF7ED;"><div style="font-weight:800;color:#9A3412;">📝 ' + pend.length + ' driver report' + (pend.length !== 1 ? 's' : '') + ' to review</div><div style="font-size:12px;color:#7C2D12;margin-top:2px;">Open it, complete what is missing (police, insurance) and save it.</div></div>';
     if (_accEdit) html += formHtml(_accEdit);
-    html += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div class="card-title" style="margin:0;">Historial</div>' +
-      '<select onchange="accSetFilter(this.value)" style="width:auto;">' + [['all', 'Todos'], ['dot', 'Cuentan para DOT'], ['inc', 'Incidentes'], ['pend', 'Por revisar']].map(function(o){ return '<option value="' + o[0] + '"' + (_accFilter === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+    html += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div class="card-title" style="margin:0;">History</div>' +
+      '<select onchange="accSetFilter(this.value)" style="width:auto;">' + [['all', 'All'], ['dot', 'DOT recordable'], ['inc', 'Incidents'], ['pend', 'To review']].map(function(o){ return '<option value="' + o[0] + '"' + (_accFilter === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
       (list.length ? list.map(function(a){
-        var tow = { yes: 'sí', no: 'no', unsure: 'no se sabe' }[a.towed] || '—';
+        var tow = { yes: 'yes', no: 'no', unsure: 'unknown' }[a.towed] || '—';
         return '<div style="border:1px solid var(--border2);border-radius:12px;padding:11px 12px;margin-bottom:9px;background:var(--bg3);">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div style="font-size:14px;font-weight:800;">' + fd(a.date) + (a.time ? ' · ' + esc(a.time) : '') + ' · ' + esc([a.city, a.state].filter(Boolean).join(', ') || 'sin lugar') + '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div style="font-size:14px;font-weight:800;">' + fd(a.date) + (a.time ? ' · ' + esc(a.time) : '') + ' · ' + esc([a.city, a.state].filter(Boolean).join(', ') || 'no location') + '</div>' +
           '<div style="font-size:12px;color:var(--text3);margin-top:2px;">' + esc(a.driverName || '—') + ' · ' + esc(a.truckName || '—') + '</div></div>' +
-          '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">' + accBadge(a) + (a.status !== 'complete' ? '<span style="font-size:10.5px;font-weight:800;color:#fff;background:#EA580C;border-radius:8px;padding:2px 7px;">Por revisar</span>' : '') + '</div></div>' +
-          '<div style="font-size:12.5px;margin-top:6px;">Heridos: <b>' + (a.injuries === '' || a.injuries == null ? '?' : esc(a.injuries)) + '</b> · Muertos: <b>' + esc(a.fatalities || 0) + '</b> · Grúa: <b>' + tow + '</b> · Material peligroso: <b>' + (a.hazmat === 'yes' ? 'sí' : 'no') + '</b>' +
-          (a.policeReport ? ' · Reporte policía #' + esc(a.policeReport) : '') + (a.claimNo ? ' · Claim #' + esc(a.claimNo) + ' (' + ({ open: 'abierto', closed: 'cerrado', none: 'sin reclamo' }[a.claimStatus] || '') + ')' : '') + (num(a.repairCost) ? ' · Reparación $' + num(a.repairCost).toFixed(2) : '') + '</div>' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">' + accBadge(a) + (a.status !== 'complete' ? '<span style="font-size:10.5px;font-weight:800;color:#fff;background:#EA580C;border-radius:8px;padding:2px 7px;">To review</span>' : '') + '</div></div>' +
+          '<div style="font-size:12.5px;margin-top:6px;">Injuries: <b>' + (a.injuries === '' || a.injuries == null ? '?' : esc(a.injuries)) + '</b> · Fatalities: <b>' + esc(a.fatalities || 0) + '</b> · Towed: <b>' + tow + '</b> · Hazmat: <b>' + (a.hazmat === 'yes' ? 'yes' : 'no') + '</b>' +
+          (a.policeReport ? ' · Police report #' + esc(a.policeReport) : '') + (a.claimNo ? ' · Claim #' + esc(a.claimNo) + ' (' + ({ open: 'open', closed: 'closed', none: 'no claim' }[a.claimStatus] || '') + ')' : '') + (num(a.repairCost) ? ' · Repair $' + num(a.repairCost).toFixed(2) : '') + '</div>' +
           (a.description ? '<div style="font-size:12px;color:var(--text2);margin-top:4px;">' + esc(a.description) + '</div>' : '') +
           filesHtml(a.files) +
-          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="accEditOpen(\'' + esc(a.id) + '\')">' + (a.status !== 'complete' ? '📝 Revisar y completar' : '✏️ Editar') + '</button><button class="btn-sm" onclick="accPrintOne(\'' + esc(a.id) + '\')">🖨️ Reporte</button><button class="btn-sm btn-red-sm" onclick="accDelete(\'' + esc(a.id) + '\')">✕</button></div></div>';
-      }).join('') : '<div class="empty">' + (all.length ? 'Nada con este filtro.' : 'Sin accidentes registrados. Si llega una auditoría, imprime el Accident Register en ceros.') + '</div>') + '</div>';
+          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="accEditOpen(\'' + esc(a.id) + '\')">' + (a.status !== 'complete' ? '📝 Review and complete' : '✏️ Edit') + '</button><button class="btn-sm" onclick="accPrintOne(\'' + esc(a.id) + '\')">🖨️ Report</button><button class="btn-sm btn-red-sm" onclick="accDelete(\'' + esc(a.id) + '\')">✕</button></div></div>';
+      }).join('') : '<div class="empty">' + (all.length ? 'Nothing with this filter.' : 'No accidents logged. If an audit comes, print the Accident Register showing zero.') + '</div>') + '</div>';
     box.innerHTML = html;
   };
   window.accPrintRegister = async function(){ printHtml('Accident Register', await registerBody()); };
@@ -529,11 +529,11 @@
   // PDF de respaldo del Accident Register (con las certificaciones firmadas): se guarda en Drive y se puede descargar
   window.accRegisterPdf = async function(btn, opts){
     opts = opts || {}; var old = btn ? btn.textContent : '';
-    if (btn){ btn.disabled = true; btn.textContent = '⏳ Armando PDF…'; }
+    if (btn){ btn.disabled = true; btn.textContent = '⏳ Building PDF…'; }
     try {
       var body = await registerBody(), blob = await pdfFromBody('Accident Register', body);
       var name = 'Accident_Register_YENAVI_' + today() + '.pdf', link = '', id = '';
-      if (btn) btn.textContent = '☁️ Guardando en Drive…';
+      if (btn) btn.textContent = '☁️ Saving to Drive…';
       try { var r = await uploadReceiptToDrive('FMCSA_Accident_Register', await blobToDataUrl(blob)); id = r.id; link = r.webViewLink || ('https://drive.google.com/file/d/' + r.id + '/view'); } catch(e){ console.warn('pdf drive', e); }
       var d = fb();
       if (d && link){
@@ -544,9 +544,9 @@
         _certsAt = 0; _regPdf = info;
       }
       if (!opts.auto) await shareOrDownload(blob, name);
-      toast(link ? '✓ PDF guardado en Drive' + (opts.auto ? '' : ' y listo para descargar') : (opts.auto ? 'No se pudo guardar el PDF en Drive. Usa "PDF de respaldo".' : '✓ PDF listo (no se pudo guardar en Drive)'), link ? '#16A34A' : '#B45309');
+      toast(link ? '✓ PDF saved to Drive' + (opts.auto ? '' : ' and ready to download') : (opts.auto ? 'Could not save the PDF to Drive. Use "Backup PDF".' : '✓ PDF ready (could not save to Drive)'), link ? '#16A34A' : '#B45309');
       accRender(true);
-    } catch(e){ alert('No se pudo armar el PDF: ' + (e.message || e)); }
+    } catch(e){ alert('Could not build the PDF: ' + (e.message || e)); }
     finally { if (btn){ btn.disabled = false; btn.textContent = old; } }
   };
   window.accPrintOne = async function(id){
@@ -573,7 +573,7 @@
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function monthsFromStart(){ var out = [], p = CERT_START.split('-'), y = +p[0], m = +p[1], now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
     while (y < cy || (y === cy && m <= cm)){ out.push(y + '-' + String(m).padStart(2, '0')); m++; if (m > 12){ m = 1; y++; } } return out; }
-  function mLabel(k, en){ var p = k.split('-'); return en ? MON[+p[1] - 1] + ' ' + p[0] : MES[+p[1] - 1] + ' ' + p[0]; }
+  function mLabel(k, en){ var p = k.split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
   function monthEnd(k){ var p = k.split('-'); return iso(new Date(+p[0], +p[1], 0)); }
   function monthStats(all, k){ var a = all.filter(function(x){ return String(x.date || '').slice(0, 7) === k; }); return { dot: a.filter(accRecordable).length, inc: a.filter(function(x){ return !accRecordable(x); }).length }; }
   async function certLoad(force){
@@ -588,19 +588,19 @@
     var C = await certLoad(), M = monthsFromStart(), cur = today().slice(0, 7), P = await regPdfLoad();
     var pend = M.filter(function(k){ return !C[k] && k < cur; });
     var stale = M.filter(function(k){ var c = C[k]; if (!c) return false; var s = monthStats(all, k); return s.dot !== c.dot || s.inc !== c.inc; });
-    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div class="card-title" style="margin:0;">✍️ Certificación del registro</div>' +
-      '<div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.45;max-width:620px;">Cada mes firmas que revisaste el registro y que está completo, aunque no haya accidentes. Así queda constancia de que la compañía lleva el registro desde ' + mLabel(CERT_START) + '. Las firmas salen en el Accident Register impreso.</div></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + (pend.length ? '<button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="certOpen(\'pend\')">✍️ Certificar ' + pend.length + ' mes' + (pend.length !== 1 ? 'es' : '') + ' pendiente' + (pend.length !== 1 ? 's' : '') + '</button>' : '') +
-      (Object.keys(C).length ? '<button class="btn-sm" onclick="accRegisterPdf(this)">📄 PDF de respaldo</button>' : '') + '</div></div>' +
-      (P && P.link ? '<div style="font-size:12px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:6px 9px;margin-top:8px;">📄 Último PDF de respaldo: <a href="' + esc(P.link) + '" target="_blank" rel="noopener" style="font-weight:700;">' + esc(P.name || 'Accident Register') + '</a> · guardado en Drive el ' + fd(P.date) + '</div>' : (Object.keys(C).length ? '<div style="font-size:12px;color:#B45309;margin-top:8px;">Todavía no hay PDF de respaldo. Toca "📄 PDF de respaldo".</div>' : '')) +
-      (stale.length ? '<div style="font-size:12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 9px;margin-top:8px;">⚠️ Cambiaron los accidentes de ' + stale.map(function(k){ return mLabel(k); }).join(', ') + ' después de firmar. Vuelve a certificar ese mes.</div>' : '') +
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div class="card-title" style="margin:0;">✍️ Register certification</div>' +
+      '<div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.45;max-width:620px;">Each month you sign that you reviewed the register and that it is complete, even with no accidents. This documents that the company has kept the register since ' + mLabel(CERT_START) + '. Signatures appear on the printed Accident Register.</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + (pend.length ? '<button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="certOpen(\'pend\')">✍️ Certify ' + pend.length + ' pending month' + (pend.length !== 1 ? 's' : '') + '</button>' : '') +
+      (Object.keys(C).length ? '<button class="btn-sm" onclick="accRegisterPdf(this)">📄 Backup PDF</button>' : '') + '</div></div>' +
+      (P && P.link ? '<div style="font-size:12px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:6px 9px;margin-top:8px;">📄 Latest backup PDF: <a href="' + esc(P.link) + '" target="_blank" rel="noopener" style="font-weight:700;">' + esc(P.name || 'Accident Register') + '</a> · saved to Drive on ' + fd(P.date) + '</div>' : (Object.keys(C).length ? '<div style="font-size:12px;color:#B45309;margin-top:8px;">No backup PDF yet. Tap "📄 Backup PDF".</div>' : '')) +
+      (stale.length ? '<div style="font-size:12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 9px;margin-top:8px;">⚠️ Accidents for ' + stale.map(function(k){ return mLabel(k); }).join(', ') + ' changed after signing. Certify that month again.</div>' : '') +
       '<div style="margin-top:8px;">' + M.slice().reverse().map(function(k){
         var c = C[k], s = monthStats(all, k), isCur = k === cur, chg = c && (s.dot !== c.dot || s.inc !== c.inc);
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">' +
-          '<div style="flex:1;min-width:0;"><b style="text-transform:capitalize;">' + mLabel(k) + '</b><div style="font-size:11px;color:var(--text3);">' + (s.dot ? s.dot + ' accidente' + (s.dot !== 1 ? 's' : '') + ' DOT' : 'Sin accidentes DOT') + (s.inc ? ' · ' + s.inc + ' incidente' + (s.inc !== 1 ? 's' : '') : '') + '</div></div>' +
-          (c ? '<div style="text-align:right;display:flex;align-items:center;gap:8px;">' + (c.signature ? '<img src="' + c.signature + '" style="height:30px;max-width:90px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:4px;">' : '') + '<div><div style="font-size:11.5px;font-weight:700;color:' + (chg ? '#B45309' : '#16A34A') + ';">' + (chg ? '⚠️ Firmado, pero cambió' : '✅ Certificado') + '</div><div style="font-size:10.5px;color:var(--text3);">' + esc(c.name || '') + ' · ' + fd(c.signedDate || String(c.signedAt || '').slice(0, 10)) + '</div>' + (chg ? '<button class="btn-sm" style="padding:2px 8px;font-size:11px;margin-top:2px;" onclick="certOpen(\'' + k + '\')">Volver a firmar</button>' : '') + '</div></div>'
-            : isCur ? '<span style="font-size:11.5px;color:var(--text3);">Se certifica al terminar el mes</span>'
-            : '<button class="btn-sm" style="padding:4px 10px;" onclick="certOpen(\'' + k + '\')">✍️ Certificar</button>') + '</div>';
+          '<div style="flex:1;min-width:0;"><b style="text-transform:capitalize;">' + mLabel(k) + '</b><div style="font-size:11px;color:var(--text3);">' + (s.dot ? s.dot + ' DOT accident' + (s.dot !== 1 ? 's' : '') : 'No DOT accidents') + (s.inc ? ' · ' + s.inc + ' incident' + (s.inc !== 1 ? 's' : '') : '') + '</div></div>' +
+          (c ? '<div style="text-align:right;display:flex;align-items:center;gap:8px;">' + (c.signature ? '<img src="' + c.signature + '" style="height:30px;max-width:90px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:4px;">' : '') + '<div><div style="font-size:11.5px;font-weight:700;color:' + (chg ? '#B45309' : '#16A34A') + ';">' + (chg ? '⚠️ Signed, but changed' : '✅ Certified') + '</div><div style="font-size:10.5px;color:var(--text3);">' + esc(c.name || '') + ' · ' + fd(c.signedDate || String(c.signedAt || '').slice(0, 10)) + '</div>' + (chg ? '<button class="btn-sm" style="padding:2px 8px;font-size:11px;margin-top:2px;" onclick="certOpen(\'' + k + '\')">Sign again</button>' : '') + '</div></div>'
+            : isCur ? '<span style="font-size:11.5px;color:var(--text3);">Certify when the month ends</span>'
+            : '<button class="btn-sm" style="padding:4px 10px;" onclick="certOpen(\'' + k + '\')">✍️ Certify</button>') + '</div>';
       }).join('') + '</div></div>';
   }
   window.certOpen = async function(which){
@@ -609,17 +609,17 @@
     if (!months.length) return; _certPending = months;
     var u = user() || {}, co = company(), saved = await sigGet();
     var myName = (saved && saved.name) || (u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (co.ownerName || 'Leonardo Juarez'));
-    var rows = months.map(function(k){ var s = monthStats(all, k); return '<li><span style="text-transform:capitalize;">' + mLabel(k) + '</span>: <b>' + (s.dot ? s.dot + ' accidente' + (s.dot !== 1 ? 's' : '') + ' DOT' : 'sin accidentes DOT') + '</b>' + (s.inc ? ' · ' + s.inc + ' incidente(s)' : '') + '</li>'; }).join('');
+    var rows = months.map(function(k){ var s = monthStats(all, k); return '<li><span style="text-transform:capitalize;">' + mLabel(k) + '</span>: <b>' + (s.dot ? s.dot + ' DOT accident' + (s.dot !== 1 ? 's' : '') : 'no DOT accidents') + '</b>' + (s.inc ? ' · ' + s.inc + ' incident(s)' : '') + '</li>'; }).join('');
     var ov = document.createElement('div'); ov.id = 'cert-ov';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;';
     ov.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text,#111);border-radius:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:16px;box-sizing:border-box;">' +
-      '<div style="font-size:16px;font-weight:900;margin-bottom:6px;">✍️ Certificar el registro de accidentes</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5;">' + rows + '</ul>' +
-      '<div style="font-size:12.5px;background:var(--bg3,#F8FAFC);border:1px solid var(--border,#E5E7EB);border-radius:10px;padding:9px 10px;line-height:1.45;">Certifico que revisé el registro de accidentes de ' + esc(coName()) + ' (USDOT ' + esc(coDot()) + ') de ' + (months.length > 1 ? 'estos meses' : 'este mes') + ', que está completo y correcto, y que la compañía lleva este registro y guarda las copias de los reportes como pide 49 CFR 390.15.</div>' +
-      '<div class="g2" style="margin-top:10px;"><div class="field"><label>Nombre</label><input id="cert-name" value="' + esc(myName) + '"/></div><div class="field"><label>Cargo</label><input id="cert-title" value="' + esc((saved && saved.title) || 'Owner / Safety Manager') + '"/></div></div>' +
-      (saved ? '<div id="cert-saved" style="margin-top:8px;"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);">TU FIRMA GUARDADA</label><div style="background:#fff;border:2px solid #16A34A;border-radius:12px;padding:8px;text-align:center;"><img src="' + saved.png + '" style="height:70px;max-width:100%;object-fit:contain;"></div><a href="#" onclick="certHand();return false;" style="font-size:12px;">Firmar a mano esta vez</a></div>' : '') +
-      '<div id="cert-hand" style="display:' + (saved ? 'none' : 'block') + ';"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);margin-top:8px;">FIRMA CON EL DEDO O EL MOUSE</label>' +
+      '<div style="font-size:16px;font-weight:900;margin-bottom:6px;">✍️ Certify the accident register</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5;">' + rows + '</ul>' +
+      '<div style="font-size:12.5px;background:var(--bg3,#F8FAFC);border:1px solid var(--border,#E5E7EB);border-radius:10px;padding:9px 10px;line-height:1.45;">I certify that I reviewed the accident register of ' + esc(coName()) + ' (USDOT ' + esc(coDot()) + ') for ' + (months.length > 1 ? 'these months' : 'this month') + ', that it is complete and accurate, and that the company keeps this register and copies of accident reports as required by 49 CFR 390.15.</div>' +
+      '<div class="g2" style="margin-top:10px;"><div class="field"><label>Name</label><input id="cert-name" value="' + esc(myName) + '"/></div><div class="field"><label>Title</label><input id="cert-title" value="' + esc((saved && saved.title) || 'Owner / Safety Manager') + '"/></div></div>' +
+      (saved ? '<div id="cert-saved" style="margin-top:8px;"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);">YOUR SAVED SIGNATURE</label><div style="background:#fff;border:2px solid #16A34A;border-radius:12px;padding:8px;text-align:center;"><img src="' + saved.png + '" style="height:70px;max-width:100%;object-fit:contain;"></div><a href="#" onclick="certHand();return false;" style="font-size:12px;">Sign by hand this time</a></div>' : '') +
+      '<div id="cert-hand" style="display:' + (saved ? 'none' : 'block') + ';"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);margin-top:8px;">SIGN WITH YOUR FINGER OR MOUSE</label>' +
       '<canvas id="cert-sig" style="width:100%;height:150px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas></div>' +
-      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button class="btn-save" style="width:auto;padding:10px 20px;margin:0;" onclick="certSave(this)">Firmar y certificar</button><button class="btn-sm" id="cert-clear" style="display:' + (saved ? 'none' : '') + ';" onclick="certSigClear()">Borrar firma</button><button class="btn-sm" onclick="certClose()">Cancelar</button></div></div>';
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button class="btn-save" style="width:auto;padding:10px 20px;margin:0;" onclick="certSave(this)">Sign and certify</button><button class="btn-sm" id="cert-clear" style="display:' + (saved ? 'none' : '') + ';" onclick="certSigClear()">Clear signature</button><button class="btn-sm" onclick="certClose()">Cancel</button></div></div>';
     _certUseSaved = !!saved;
     document.body.appendChild(ov);
     _certSig = saved ? null : padMount($('cert-sig'));
@@ -630,18 +630,18 @@
   window.certSave = async function(btn){
     var saved = sigNow(), sig = null;
     if (_certUseSaved && saved) sig = saved.png;
-    else { if (!_certSig || !_certSig.has){ alert('Firma en el cuadro blanco.'); return; } sig = _certSig.png(); if (!sig){ alert('Firma en el cuadro blanco.'); return; } }
+    else { if (!_certSig || !_certSig.has){ alert('Sign in the white box.'); return; } sig = _certSig.png(); if (!sig){ alert('Sign in the white box.'); return; } }
     var name = ($('cert-name').value || '').trim(), title = ($('cert-title').value || '').trim();
-    if (!name){ alert('Escribe tu nombre.'); return; }
-    var d = fb(); if (!d){ alert('Sin conexión.'); return; }
-    if (btn){ btn.disabled = true; btn.textContent = 'Guardando…'; }
+    if (!name){ alert('Type your name.'); return; }
+    var d = fb(); if (!d){ alert('No connection.'); return; }
+    if (btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
     try {
       var all = await accLoad(true), u = user() || {}, now = new Date().toISOString();
       for (var k of _certPending){ var s = monthStats(all, k);
         await d.collection('accidentCerts').doc(k).set(clean({ month: k, dot: s.dot, inc: s.inc, name: name, title: title, signature: sig, signedAt: now, signedDate: today(), by: u.username || '', statement: 'I certify that I have reviewed the accident register of ' + coName() + ' (USDOT ' + coDot() + ') for ' + mLabel(k, true) + ', that it is complete and accurate, and that the motor carrier maintains this register and copies of required accident reports as required by 49 CFR 390.15.' })); }
-      var n = _certPending.length; certClose(); _certsAt = 0; toast('✓ ' + n + ' mes' + (n !== 1 ? 'es' : '') + ' certificado' + (n !== 1 ? 's' : '') + ' · armando el PDF de respaldo…'); await accRender(true);
+      var n = _certPending.length; certClose(); _certsAt = 0; toast('✓ ' + n + ' month' + (n !== 1 ? 's' : '') + ' certified · building backup PDF…'); await accRender(true);
       accRegisterPdf(null, { auto: true });
-    } catch(e){ alert('No se pudo guardar: ' + (e.message || e)); if (btn){ btn.disabled = false; btn.textContent = 'Firmar y certificar'; } }
+    } catch(e){ alert('Could not save: ' + (e.message || e)); if (btn){ btn.disabled = false; btn.textContent = 'Sign and certify'; } }
   };
 
   // ---------- DRIVER ----------

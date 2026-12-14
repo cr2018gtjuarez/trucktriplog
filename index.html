@@ -3432,26 +3432,26 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
   <!-- CALCULAR RUTA (admin) -->
   <div class="modal-overlay" id="edit-maint-modal">
     <div class="modal-box" style="max-width:480px;">
-      <div class="modal-title">✏️ Editar gasto de mantenimiento</div>
+      <div class="modal-title">✏️ Edit maintenance record</div>
       <input type="hidden" id="edit-mt-id"/>
       <div class="g2" style="margin-top:1rem;">
         <div class="field">
-          <label>Camión</label>
+          <label>Truck</label>
           <select id="edit-mt-truck"></select>
         </div>
-        <div class="field"><label>Fecha del servicio</label><input type="date" id="edit-mt-date"/></div>
+        <div class="field"><label>Service date</label><input type="date" id="edit-mt-date"/></div>
         <div class="field">
-          <label>Tipo de servicio</label>
+          <label>Service type</label>
           <input type="text" id="edit-mt-category" list="mt-cat-list"/>
         </div>
-        <div class="field"><label>Millaje / Odómetro</label><input type="number" id="edit-mt-mileage" min="0"/></div>
-        <div class="field"><label>Costo ($)</label><input type="number" id="edit-mt-cost" min="0" step="0.01"/></div>
-        <div class="field"><label>Taller / Proveedor</label><input type="text" id="edit-mt-vendor"/></div>
-        <div class="field" style="grid-column:1/-1;"><label>Descripción</label><input type="text" id="edit-mt-desc"/></div>
+        <div class="field"><label>Mileage / Odometer</label><input type="number" id="edit-mt-mileage" min="0"/></div>
+        <div class="field"><label>Cost ($)</label><input type="number" id="edit-mt-cost" min="0" step="0.01"/></div>
+        <div class="field"><label>Shop / Vendor</label><input type="text" id="edit-mt-vendor"/></div>
+        <div class="field" style="grid-column:1/-1;"><label>Description</label><input type="text" id="edit-mt-desc"/></div>
       </div>
       <div class="modal-actions">
-        <button class="btn-modal-cancel" onclick="closeEditMaintModal()">Cancelar</button>
-        <button class="btn-modal-save" onclick="saveEditMaint()">💾 Guardar cambios</button>
+        <button class="btn-modal-cancel" onclick="closeEditMaintModal()">Cancel</button>
+        <button class="btn-modal-save" onclick="saveEditMaint()">💾 Save changes</button>
       </div>
     </div>
   </div>
@@ -3515,44 +3515,44 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
 
     <!-- ARCHIVO FMCSA POR CAMIÓN (49 CFR 396.3) — lo pinta registros.js -->
     <div class="card">
-      <div class="card-title">📁 Archivo FMCSA por camión</div>
-      <div id="mt-fmcsa" data-no-tr><div class="empty">Cargando…</div></div>
+      <div class="card-title">📁 FMCSA maintenance file by truck</div>
+      <div id="mt-fmcsa" data-no-tr><div class="empty">Loading…</div></div>
     </div>
 
     <!-- INSPECCIONES SEMANALES DE DRIVERS (quitadas) -->
     <div class="card" style="display:none;">
-      <div class="card-title">🔧 Inspecciones semanales de drivers</div>
-      <div id="mt-inspections"><div class="empty">Sin inspecciones registradas aún.</div></div>
+      <div class="card-title">🔧 Driver weekly inspections</div>
+      <div id="mt-inspections"><div class="empty">No inspections logged yet.</div></div>
     </div>
 
     <!-- REGISTRO DE CAMBIOS DE ACEITE -->
     <div class="card">
-      <div class="card-title">🛢️ Registro de cambios de aceite</div>
-      <div id="mt-oil-log"><div class="empty">Sin cambios de aceite registrados aún.</div></div>
+      <div class="card-title">🛢️ Oil change log</div>
+      <div id="mt-oil-log"><div class="empty">No oil changes logged yet.</div></div>
     </div>
 
     <!-- CAMIONES -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-        <div class="card-title" style="margin:0;">&#x1F69B; Mis camiones</div>
-        <button class="btn-sm" onclick="addTruck()">+ Agregar camión</button>
+        <div class="card-title" style="margin:0;">&#x1F69B; My trucks</div>
+        <button class="btn-sm" onclick="addTruck()">+ Add truck</button>
       </div>
       <div id="mt-trucks-grid"></div>
     </div>
 
     <!-- TABLA DE CAMIONES -->
     <div class="card">
-      <div class="card-title">&#x1F4CB; Tabla de camiones</div>
+      <div class="card-title">&#x1F4CB; Truck table</div>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Camión</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Placa</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Año / Modelo</th>
-              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Millaje actual</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Último servicio</th>
-              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Total invertido</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Truck</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Plate</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Year / Model</th>
+              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Current mileage</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Last service</th>
+              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Total spent</th>
             </tr>
           </thead>
           <tbody id="mt-trucks-table-body"></tbody>
@@ -3562,66 +3562,66 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
 
     <!-- REGISTRAR SERVICIO -->
     <div class="card">
-      <div class="card-title">&#x1F527; Registrar servicio de mantenimiento</div>
+      <div class="card-title">&#x1F527; Log a maintenance service</div>
       <div class="g2">
         <div class="field">
-          <label>Camión</label>
+          <label>Truck</label>
           <select id="mt-truck"></select>
         </div>
-        <div class="field"><label>Fecha del servicio</label><input type="date" id="mt-date"/></div>
+        <div class="field"><label>Service date</label><input type="date" id="mt-date"/></div>
         <div class="field">
-          <label>Tipo de servicio</label>
-          <input type="text" id="mt-category" placeholder="Ej. Cambio de aceite" list="mt-cat-list"/>
+          <label>Service type</label>
+          <input type="text" id="mt-category" placeholder="e.g. Oil change" list="mt-cat-list"/>
           <datalist id="mt-cat-list">
-            <option value="Cambio de aceite">
-            <option value="Filtros">
-            <option value="Llantas / Neumáticos">
-            <option value="Frenos">
-            <option value="Transmisión">
-            <option value="Motor">
-            <option value="Suspensión">
-            <option value="Batería">
-            <option value="Sistema eléctrico">
-            <option value="Refrigerante / Radiador">
-            <option value="Alineación / Balanceo">
-            <option value="Inspección DOT">
-            <option value="Otro">
+            <option value="Oil change">
+            <option value="Filters">
+            <option value="Tires">
+            <option value="Brakes">
+            <option value="Transmission">
+            <option value="Engine">
+            <option value="Suspension">
+            <option value="Battery">
+            <option value="Electrical system">
+            <option value="Coolant / Radiator">
+            <option value="Alignment / Balancing">
+            <option value="Annual DOT inspection">
+            <option value="Other">
           </datalist>
         </div>
-        <div class="field"><label>Millaje / Odómetro</label><input type="number" id="mt-mileage" placeholder="Ej. 245000" min="0"/></div>
-        <div class="field"><label>Costo ($)</label><input type="number" id="mt-cost" placeholder="0.00" min="0" step="0.01"/></div>
-        <div class="field"><label>Taller / Proveedor</label><input type="text" id="mt-vendor" placeholder="Ej. Taller El Rápido"/></div>
-        <div class="field"><label>Descripción</label><input type="text" id="mt-desc" placeholder="Detalle del servicio..."/></div>
+        <div class="field"><label>Mileage / Odometer</label><input type="number" id="mt-mileage" placeholder="e.g. 245000" min="0"/></div>
+        <div class="field"><label>Cost ($)</label><input type="number" id="mt-cost" placeholder="0.00" min="0" step="0.01"/></div>
+        <div class="field"><label>Shop / Vendor</label><input type="text" id="mt-vendor" placeholder="e.g. Rapid Truck Repair"/></div>
+        <div class="field"><label>Description</label><input type="text" id="mt-desc" placeholder="Service details..."/></div>
       </div>
       <div style="margin-top:10px;">
         <input type="file" id="receipt-input-maint" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="handleReceiptUpload('maint',this)"/>
-        <label for="receipt-input-maint" class="btn-sm" style="display:inline-block;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);cursor:pointer;">📎 Adjuntar recibo/factura (opcional)</label>
+        <label for="receipt-input-maint" class="btn-sm" style="display:inline-block;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);cursor:pointer;">📎 Attach receipt/invoice (optional)</label>
         <div id="receipt-preview-maint" style="margin-top:6px;"></div>
       </div>
       <div class="msg" id="mt-msg"></div>
-      <button class="btn-save" onclick="addMaintenanceRecord()" style="margin-top:12px;">Guardar servicio</button>
+      <button class="btn-save" onclick="addMaintenanceRecord()" style="margin-top:12px;">Save service</button>
     </div>
 
     <!-- HISTORIAL -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px;">
-        <div class="card-title" style="margin:0;">&#x1F4CB; Historial de mantenimiento</div>
-        <button class="btn-sm" onclick="exportMaintCSV()">Exportar CSV</button>
+        <div class="card-title" style="margin:0;">&#x1F4CB; Maintenance history</div>
+        <button class="btn-sm" onclick="exportMaintCSV()">Export CSV</button>
       </div>
       <div class="filter-row" style="margin-bottom:12px;">
-        <div class="filter-field"><label>Camión</label><select id="mt-filter-truck" onchange="renderMaintHistory()"></select></div>
-        <div class="filter-field"><label>Tipo de servicio</label><select id="mt-filter-cat" onchange="renderMaintHistory()"><option value="all">Todos</option></select></div>
+        <div class="filter-field"><label>Truck</label><select id="mt-filter-truck" onchange="renderMaintHistory()"></select></div>
+        <div class="filter-field"><label>Service type</label><select id="mt-filter-cat" onchange="renderMaintHistory()"><option value="all">All</option></select></div>
       </div>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Fecha</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Camión</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Servicio</th>
-              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Millaje</th>
-              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Costo</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Taller</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Date</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Truck</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Service</th>
+              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Mileage</th>
+              <th style="padding:8px 10px;text-align:right;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Cost</th>
+              <th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;">Shop</th>
               <th style="padding:8px 10px;border-bottom:1px solid var(--border);"></th>
             </tr>
           </thead>
@@ -3632,7 +3632,7 @@ label.dead-lock-lbl{color:#B91C1C!important;font-weight:800;}
 
     <!-- RESUMEN DE GASTOS -->
     <div class="card">
-      <div class="card-title">&#x1F4B0; Resumen de gastos de mantenimiento</div>
+      <div class="card-title">&#x1F4B0; Maintenance spending summary</div>
       <div id="mt-summary"></div>
     </div>
 
@@ -14747,7 +14747,7 @@ function addTruck(){
 }
 
 function deleteTruck(id){
-  if(!confirm('¿Eliminar este camión? También se eliminará su historial de mantenimiento.'))return;
+  if(!confirm('Delete this truck? Its maintenance history will also be deleted.'))return;
   saveTrucks(loadTrucks().filter(t=>t.id!==id));
   saveMaintenance(loadMaintenance().filter(m=>m.truckId!==id));
   renderMantenimiento();
@@ -14763,10 +14763,10 @@ function addMaintenanceRecord(){
   const desc=document.getElementById('mt-desc').value.trim();
   const msg=document.getElementById('mt-msg');
   function sm(t,type){msg.className='msg '+type;msg.textContent=t;msg.style.display='block';if(type==='ok')setTimeout(()=>{msg.style.display='none';},3000);}
-  if(!truckId){sm('Selecciona un camión.','err');return;}
-  if(!date){sm('Selecciona la fecha del servicio.','err');return;}
-  if(!category){sm('Ingresa el tipo de servicio.','err');return;}
-  if(!cost||cost<0){sm('Ingresa un costo válido.','err');return;}
+  if(!truckId){sm('Select a truck.','err');return;}
+  if(!date){sm('Select the service date.','err');return;}
+  if(!category){sm('Enter the service type.','err');return;}
+  if(!cost||cost<0){sm('Enter a valid cost.','err');return;}
 
   const records=loadMaintenance();
   const receiptM = _pendingReceipt.maint;
@@ -14788,12 +14788,12 @@ function addMaintenanceRecord(){
   document.getElementById('mt-date').value=todayStr();
   _pendingReceipt.maint=null;
   const rpm=document.getElementById('receipt-preview-maint'); if(rpm) rpm.innerHTML='';
-  sm('✓ Gasto guardado!','ok');
+  sm('✓ Service saved!','ok');
   renderMantenimiento();
 }
 
 function deleteMaintenanceRecord(id){
-  if(!confirm('¿Eliminar este registro de gasto?'))return;
+  if(!confirm('Delete this maintenance record?'))return;
   saveMaintenance(loadMaintenance().filter(m=>m.id!==id));
   renderMantenimiento();
 }
@@ -14828,7 +14828,7 @@ function saveEditMaint(){
   const vendor=document.getElementById('edit-mt-vendor').value.trim();
   const desc=document.getElementById('edit-mt-desc').value.trim();
 
-  if(!truckId||!date||!category||!cost||cost<0){alert('Revisa que camión, fecha, servicio y costo estén completos.');return;}
+  if(!truckId||!date||!category||!cost||cost<0){alert('Check that truck, date, service and cost are filled in.');return;}
 
   const records=loadMaintenance();
   const idx=records.findIndex(m=>m.id===id);
@@ -14847,7 +14847,7 @@ function saveEditMaint(){
 
   const toast=document.createElement('div');
   toast.style.cssText='position:fixed;bottom:calc(var(--bn-h,0px) + 24px);right:16px;z-index:9999;background:#16A34A;color:#fff;padding:12px 20px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.15);';
-  toast.textContent='✓ Gasto actualizado';
+  toast.textContent='✓ Record updated';
   document.body.appendChild(toast);
   setTimeout(()=>toast.remove(),2500);
 }
@@ -14862,7 +14862,7 @@ function renderMaintHistory(){
 
   const body=document.getElementById('mt-history-body');
   if(!records.length){
-    body.innerHTML='<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text3);font-size:13px;">No hay gastos registrados.</td></tr>';
+    body.innerHTML='<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text3);font-size:13px;">No records yet.</td></tr>';
     return;
   }
   body.innerHTML=records.map(m=>{
@@ -14884,9 +14884,9 @@ function renderMaintHistory(){
 
 function exportMaintCSV(){
   const records=loadMaintenance();
-  if(!records.length){alert('No hay registros para exportar.');return;}
+  if(!records.length){alert('No records to export.');return;}
   const trucks=loadTrucks();
-  const h=['Fecha','Camión','Servicio','Descripción','Millaje','Costo($)','Taller'];
+  const h=['Date','Truck','Service','Description','Mileage','Cost($)','Shop'];
   const rows=records.map(m=>{
     const truck=trucks.find(t=>t.id===m.truckId);
     return [m.date,truck?truck.name:'',m.category,m.description||'',m.mileage||'',m.cost,m.vendor||''];
@@ -14894,7 +14894,7 @@ function exportMaintCSV(){
   const csv=[h,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   const a=document.createElement('a');
   a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
-  a.download='mantenimiento-'+todayStr()+'.csv';a.click();
+  a.download='maintenance-'+todayStr()+'.csv';a.click();
 }
 
 function renderMantenimiento(){
@@ -14910,7 +14910,7 @@ function renderMantenimiento(){
   if(inspEl){
     const insp = loadInspections().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     if(!insp.length){
-      inspEl.innerHTML = '<div class="empty">Sin inspecciones registradas aún.</div>';
+      inspEl.innerHTML = '<div class="empty">No inspections logged yet.</div>';
     } else {
       const itemLabel = key => {
         for(const g of INSPECTION_ITEMS){ const f=g.items.find(it=>it[0]===key); if(f) return f[1]; }
@@ -14919,7 +14919,7 @@ function renderMantenimiento(){
       inspEl.innerHTML = insp.slice(0,15).map(function(r){
         const fails = (Array.isArray(r.items)?r.items:[]).filter(i=>i.status==='fail');
         const badge = r.overallStatus==='ok'
-          ? '<span style="background:var(--green-bg);color:var(--green);border:1px solid #BBF7D0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">✓ Sin fallas</span>'
+          ? '<span style="background:var(--green-bg);color:var(--green);border:1px solid #BBF7D0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">✓ No defects</span>'
           : '<span style="background:var(--orange-bg);color:var(--orange);border:1px solid #FDE68A;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">⚠ '+fails.length+' falla(s)</span>';
         const failsList = fails.length ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">'+fails.map(f=>'<div style="font-size:12px;color:#DC2626;margin-bottom:3px;">• '+itemLabel(f.key)+(f.note?' — '+f.note:'')+'</div>').join('')+'</div>' : '';
         return '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;">'+
@@ -14942,11 +14942,11 @@ function renderMantenimiento(){
       const oil = getOilChangeStatus(t);
       const color = oil.status==='overdue' ? 'var(--red)' : oil.status==='due_soon' ? 'var(--orange)' : 'var(--green)';
       const bg = oil.status==='overdue' ? 'var(--red-bg)' : oil.status==='due_soon' ? 'var(--orange-bg)' : 'var(--green-bg)';
-      const label = oil.status==='overdue' ? 'Vencido' : oil.status==='due_soon' ? 'Faltan '+oil.left.toLocaleString()+' mi' : 'Al día';
+      const label = oil.status==='overdue' ? 'Overdue' : oil.status==='due_soon' ? oil.left.toLocaleString()+' mi left' : 'Up to date';
       return '<div style="background:'+bg+';border-radius:10px;padding:10px;text-align:center;">'+
         '<div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:2px;">'+t.name+'</div>'+
         '<div style="font-size:11px;font-weight:700;color:'+color+';">'+label+'</div>'+
-        '<div style="font-size:10px;color:var(--text3);margin-top:2px;">'+(t.mileage||0).toLocaleString()+' mi · último cambio: '+(t.lastOilChangeMileage||0).toLocaleString()+' mi</div>'+
+        '<div style="font-size:10px;color:var(--text3);margin-top:2px;">'+(t.mileage||0).toLocaleString()+' mi · last change: '+(t.lastOilChangeMileage||0).toLocaleString()+' mi</div>'+
       '</div>';
     }).join('');
 
@@ -14956,11 +14956,11 @@ function renderMantenimiento(){
         '<div><span style="font-weight:700;color:var(--text);">'+(truck?truck.name:'—')+'</span> <span style="color:var(--text3);">· '+fmtDate(r.date)+'</span></div>'+
         '<div style="text-align:right;"><span style="font-weight:700;color:var(--text);">'+(r.mileage||0).toLocaleString()+' mi</span> <span style="color:var(--text3);">· $'+(r.cost||0).toFixed(0)+'</span></div>'+
       '</div>';
-    }).join('') : '<div class="empty">Sin cambios de aceite registrados aún.</div>';
+    }).join('') : '<div class="empty">No oil changes logged yet.</div>';
 
     oilLogEl.innerHTML =
       '<div class="g3" style="margin-bottom:14px;">'+statusCards+'</div>'+
-      '<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Historial</div>'+
+      '<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">History</div>'+
       historyRows;
   }
 
@@ -14972,9 +14972,9 @@ function renderMantenimiento(){
     const lastService=truckRecords.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
     const oil = getOilChangeStatus(t);
     const oilBadge = oil.status==='overdue'
-      ? '<span style="background:var(--red-bg);color:var(--red);border:1px solid #f0997b55;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">🛢️ Aceite vencido</span>'
+      ? '<span style="background:var(--red-bg);color:var(--red);border:1px solid #f0997b55;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">🛢️ Oil change overdue</span>'
       : oil.status==='due_soon'
-      ? '<span style="background:var(--orange-bg);color:var(--orange);border:1px solid #FDE68A;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">🛢️ Faltan '+oil.left.toLocaleString()+' mi</span>'
+      ? '<span style="background:var(--orange-bg);color:var(--orange);border:1px solid #FDE68A;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">🛢️ '+oil.left.toLocaleString()+' mi left</span>'
       : '<span style="background:var(--green-bg);color:var(--green);border:1px solid #BBF7D0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;">🛢️ OK</span>';
     return `<div style="border:1px solid var(--border2);border-radius:12px;padding:14px;background:var(--bg3);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:8px;">
@@ -14983,25 +14983,25 @@ function renderMantenimiento(){
       </div>
       <div style="margin-bottom:10px;">${oilBadge}</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Placa</label><input type="text" value="${t.plate||''}" placeholder="Placa" onchange="updateTruckField(${t.id},'plate',this.value)"/></div>
-        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Correo del camión (reportes al chofer)</label><input type="email" value="${t.email||''}" placeholder="camion1@yenavifreight.com" onchange="updateTruckField(${t.id},'email',this.value.trim().toLowerCase())"/></div>
-        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Año / Modelo</label><input type="text" value="${t.makeModel||''}" placeholder="Ej. 2019 Freightliner Cascadia" onchange="updateTruckField(${t.id},'makeModel',this.value)"/></div>
-        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Millaje actual</label><input type="number" value="${t.mileage||0}" onchange="updateTruckField(${t.id},'mileage',this.value)"/></div>
-        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Millaje del último cambio de aceite</label><input type="number" value="${t.lastOilChangeMileage||0}" onchange="updateTruckField(${t.id},'lastOilChangeMileage',this.value)"/></div>
+        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Plate</label><input type="text" value="${t.plate||''}" placeholder="Plate" onchange="updateTruckField(${t.id},'plate',this.value)"/></div>
+        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Truck email (driver reports)</label><input type="email" value="${t.email||''}" placeholder="camion1@yenavifreight.com" onchange="updateTruckField(${t.id},'email',this.value.trim().toLowerCase())"/></div>
+        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Year / Model</label><input type="text" value="${t.makeModel||''}" placeholder="e.g. 2019 Freightliner Cascadia" onchange="updateTruckField(${t.id},'makeModel',this.value)"/></div>
+        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Current mileage</label><input type="number" value="${t.mileage||0}" onchange="updateTruckField(${t.id},'mileage',this.value)"/></div>
+        <div><label style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">Mileage at last oil change</label><input type="number" value="${t.lastOilChangeMileage||0}" onchange="updateTruckField(${t.id},'lastOilChangeMileage',this.value)"/></div>
       </div>
       ${odoMpgHTML(t.id)}
       <details style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);" ${truckDimsMissing(t).length?'':''}>
-        <summary style="font-size:13px;font-weight:800;cursor:pointer;">📏 Medidas (para el broker) ${truckDimsMissing(t).length?'<span style="color:#B45309;font-size:11px;">· faltan</span>':'<span style="color:#16A34A;font-size:11px;">· completas</span>'}</summary>
+        <summary style="font-size:13px;font-weight:800;cursor:pointer;">📏 Dimensions (for brokers) ${truckDimsMissing(t).length?'<span style="color:#B45309;font-size:11px;">· missing</span>':'<span style="color:#16A34A;font-size:11px;">· complete</span>'}</summary>
         <div style="margin-top:8px;">${truckDimsForm(t,'tdm'+t.id)}
-          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;"><button class="btn-sm" onclick="adminSaveDims(${t.id})" style="background:var(--accent);color:#fff;border:none;">Guardar medidas</button><button class="btn-sm" onclick="truckDimsCopy(this,'${t.id}')">📋 Copiar para el broker</button><button class="btn-sm" onclick="tcPdf('${t.id}',this)">📸 PDF truck check</button><span id="tdm-msg${t.id}" style="font-size:12px;color:#16A34A;font-weight:700;"></span></div>
-          ${t.dims&&t.dims.by?`<div style="font-size:10px;color:var(--text3);margin-top:4px;">Actualizado ${fmtDate(String(t.dims.updatedAt||'').slice(0,10))} por ${t.dims.by}</div>`:''}</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;"><button class="btn-sm" onclick="adminSaveDims(${t.id})" style="background:var(--accent);color:#fff;border:none;">Save dimensions</button><button class="btn-sm" onclick="truckDimsCopy(this,'${t.id}')">📋 Copy for broker</button><button class="btn-sm" onclick="tcPdf('${t.id}',this)">📸 PDF truck check</button><span id="tdm-msg${t.id}" style="font-size:12px;color:#16A34A;font-weight:700;"></span></div>
+          ${t.dims&&t.dims.by?`<div style="font-size:10px;color:var(--text3);margin-top:4px;">Updated ${fmtDate(String(t.dims.updatedAt||'').slice(0,10))} by ${t.dims.by}</div>`:''}</div>
       </details>
       <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;">
-        <span style="color:var(--text3);">Último servicio</span>
+        <span style="color:var(--text3);">Last service</span>
         <span style="font-weight:600;">${lastService?fmtDate(lastService.date):'—'}</span>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:12px;">
-        <span style="color:var(--text3);">Total invertido</span>
+        <span style="color:var(--text3);">Total spent</span>
         <span style="font-weight:700;color:var(--accent);">$${fmt(totalSpent)}</span>
       </div>
     </div>`;
@@ -15010,7 +15010,7 @@ function renderMantenimiento(){
   // Trucks summary table
   const tblBody=document.getElementById('mt-trucks-table-body');
   if(!trucks.length){
-    tblBody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--text3);font-size:13px;">No hay camiones registrados.</td></tr>';
+    tblBody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--text3);font-size:13px;">No trucks registered.</td></tr>';
   } else {
     tblBody.innerHTML=trucks.map(t=>{
       const truckRecords=records.filter(m=>m.truckId===t.id);
@@ -15031,19 +15031,19 @@ function renderMantenimiento(){
   const truckOpts=trucks.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
   const mtTruckSel=document.getElementById('mt-truck');
   const curVal=mtTruckSel.value;
-  mtTruckSel.innerHTML='<option value="">— Selecciona un camión —</option>'+truckOpts;
+  mtTruckSel.innerHTML='<option value="">— Select a truck —</option>'+truckOpts;
   if(curVal)mtTruckSel.value=curVal;
 
   const filterTruckSel=document.getElementById('mt-filter-truck');
   const curFilterVal=filterTruckSel.value;
-  filterTruckSel.innerHTML='<option value="all">Todos los camiones</option>'+truckOpts;
+  filterTruckSel.innerHTML='<option value="all">All trucks</option>'+truckOpts;
   filterTruckSel.value=curFilterVal||'all';
 
   // Populate category filter from actual recorded categories
   const cats=[...new Set(records.map(m=>m.category).filter(Boolean))].sort();
   const filterCatSel=document.getElementById('mt-filter-cat');
   const curCatVal=filterCatSel.value;
-  filterCatSel.innerHTML='<option value="all">Todos</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  filterCatSel.innerHTML='<option value="all">All</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
   filterCatSel.value=curCatVal||'all';
 
   renderMaintHistory();
@@ -15052,7 +15052,7 @@ function renderMantenimiento(){
   // Summary per truck & category
   const sumEl=document.getElementById('mt-summary');
   if(!records.length){
-    sumEl.innerHTML='<div class="empty">No hay gastos de mantenimiento registrados aún.</div>';
+    sumEl.innerHTML='<div class="empty">No maintenance expenses logged yet.</div>';
   } else {
     const byTruck=trucks.map(t=>({name:t.name,total:records.filter(m=>m.truckId===t.id).reduce((a,m)=>a+(m.cost||0),0)}));
     const byCat={};
@@ -15060,16 +15060,16 @@ function renderMantenimiento(){
     const totalAll=records.reduce((a,m)=>a+(m.cost||0),0);
     sumEl.innerHTML=`<div class="g2">
       <div>
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:8px;">Por camión</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:8px;">By truck</div>
         <table style="width:100%;border-collapse:collapse;font-size:13px;">${byTruck.map(b=>`<tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);">${b.name}</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">$${fmt(b.total)}</td></tr>`).join('')}</table>
       </div>
       <div>
-        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:8px;">Por tipo de servicio</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:8px;">By service type</div>
         <table style="width:100%;border-collapse:collapse;font-size:13px;">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);">${c}</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">$${fmt(v)}</td></tr>`).join('')}</table>
       </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border-radius:8px;padding:10px 14px;margin-top:12px;">
-      <span style="font-size:12px;font-weight:700;color:var(--text2);">TOTAL INVERTIDO EN MANTENIMIENTO</span>
+      <span style="font-size:12px;font-weight:700;color:var(--text2);">TOTAL SPENT ON MAINTENANCE</span>
       <span style="font-size:17px;font-weight:800;color:var(--accent);">$${fmt(totalAll)}</span>
     </div>`;
   }
@@ -20109,11 +20109,11 @@ const ADMIN_SIDEBAR_ITEMS = [
   {id:'tql',       icon:'📞', label:'Cargas TQL', section:'Operaciones'},
   {id:'drvdocs',   icon:'📁', label:'Documentos drivers', section:'Operaciones'},
   {id:'auditoria', icon:'🛡️', label:'Auditoría FMCSA', section:'Operaciones'},
-  {id:'accidentes', icon:'🚨', label:'Accidentes', section:'Operaciones'},
+  {id:'accidentes', icon:'🚨', label:'Accidents', section:'Operaciones'},
   {id:'log',       icon:'📋', label:'Historial', section:'Operaciones'},
   {id:'ubicacion', icon:'📍', label:'Ubicación', section:'Operaciones'},
   {id:'gastos',    icon:'⛽', label:'Gastos', section:'Finanzas'},
-  {id:'mantenimiento', icon:'🔧', label:'Mantenimiento', section:'Finanzas'},
+  {id:'mantenimiento', icon:'🔧', label:'Maintenance', section:'Finanzas'},
   {id:'balance', icon:'🧮', label:'Balance General', section:'Finanzas'},
   {id:'otrosgastos', icon:'🧾', label:'Otros gastos', section:'Finanzas'},
   // 'Semana' quitada del menú (dic 2026): la reemplaza la Proyección de liquidez del Dashboard
@@ -21401,7 +21401,7 @@ function etaQ2Pick(k){ const s=_q2Sugs[k]; if(!s) return; const i=document.getEl
 
 <script>
 // ===== Versión de la app bien visible (encabezado, menú y pantalla de entrada) =====
-const APP_VERSION='yenavi-2026-12-13e';   // se cambia junto con VERSION de sw.js en cada subida
+const APP_VERSION='yenavi-2026-12-13f';   // se cambia junto con VERSION de sw.js en cada subida
 function appVerShort(){ const m=APP_VERSION.match(/(\d{4})-(\d{2})-(\d{2})([a-z]*)/); if(!m) return APP_VERSION; const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]; return 'v'+(+m[3])+' '+mes+(m[4]?' '+m[4].toUpperCase():''); }
 function appVerShow(){
   try{
@@ -21442,6 +21442,6 @@ setTimeout(appVerShow,1500);
 <script src="voz.js?v=21" defer></script>
 <script src="pod-check.js?v=1" defer></script>
 <script src="solicitud.js?v=6" defer></script>
-<script src="registros.js?v=5" defer></script>
+<script src="registros.js?v=6" defer></script>
 </body>
 </html>

@@ -155,7 +155,7 @@
       '<div id="sig-edit" style="display:' + (s ? 'none' : 'block') + ';margin-top:10px;">' +
       '<div class="g2"><div class="field"><label>First and last name</label><input id="sig-name" value="' + esc(defName) + '" placeholder="e.g. Leonardo Juarez" oninput="sigTypedPreview()"/></div><div class="field"><label>Title</label><input id="sig-title" value="' + esc((s && s.title) || 'Owner / Safety Manager') + '"/></div></div>' +
       '<div style="display:flex;gap:6px;margin:8px 0;">' + tab('type', '🔤 Use my name') + tab('draw', '✍️ Draw it') + '</div>' +
-      '<div id="sig-type-box" style="display:' + (_sigMode === 'type' ? 'block' : 'none') + ';"><div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px;">CHOOSE A STYLE</div><div id="sig-styles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;"></div></div>' +
+      '<div id="sig-type-box" style="display:' + (_sigMode === 'type' ? 'block' : 'none') + ';"><div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px;">CHOOSE A STYLE</div><div id="sig-styles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;"></div></div>' +
       '<div id="sig-draw-box" style="display:' + (_sigMode === 'draw' ? 'block' : 'none') + ';"><label style="display:block;font-size:11px;font-weight:700;color:var(--text3);">SIGN WITH YOUR FINGER OR MOUSE</label><canvas id="sig-pad" style="width:100%;max-width:520px;height:160px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas><button class="btn-sm" style="margin-top:6px;" onclick="sigPadClear()">Clear</button></div>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="sigSave(this)">Save signature</button>' + (s ? '<button class="btn-sm" onclick="sigRender()">Cancel</button>' : '') + '</div></div>' +
       (s ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="sigEdit()">✏️ Change signature</button><button class="btn-sm btn-red-sm" onclick="sigDelete()">Remove</button></div>' : '') + '</div>';
@@ -164,7 +164,7 @@
   };
   window.sigTypedPreview = function(){
     var b = $('sig-styles'); if (!b) return; var n = (($('sig-name') || {}).value || '').trim() || 'First Last';
-    b.innerHTML = SIG_FONTS.map(function(f, i){ return '<button type="button" onclick="sigPickFont(' + i + ')" style="background:#fff;border:2px solid ' + (i === _sigFont ? '#16A34A' : '#CBD5E1') + ';border-radius:12px;padding:10px 8px;cursor:pointer;color:#0F172A;font-family:\'' + f[0] + '\',cursive;font-size:' + Math.round(f[1] * 0.55) + 'px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(n) + '</button>'; }).join('');
+    b.innerHTML = SIG_FONTS.map(function(f, i){ return '<button type="button" onclick="sigPickFont(' + i + ')" style="background:#fff;border:2px solid ' + (i === _sigFont ? '#16A34A' : '#CBD5E1') + ';border-radius:12px;padding:10px 8px;cursor:pointer;color:#0F172A;font-family:\'' + f[0] + '\',cursive;font-size:' + Math.round(f[1] * 0.46) + 'px;line-height:1.25;white-space:normal;overflow:hidden;">' + esc(n) + '</button>'; }).join('');
   };
   window.sigPickFont = function(i){ _sigFont = i; sigTypedPreview(); };
   window.sigMode = function(m){

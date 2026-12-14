@@ -330,12 +330,7 @@
       row('Tire size', t.tireSize || '') + row('License plate', t.plate || '') + row('GVWR', t.gvwr ? Number(t.gvwr).toLocaleString('en-US') + ' lb' : '') +
       row('Owner', t.owner ? t.owner + ' (vehicle not owned by the motor carrier)' : coName() + ' (motor carrier)') +
       row('Current odometer', num(t.mileage) ? num(t.mileage).toLocaleString('en-US') + ' mi' : '') + '</table>' +
-      '<h2>2. Inspection and maintenance schedule</h2><table><tr><th>Service / inspection</th><th>Interval</th><th>Last performed</th><th>Next due</th></tr>' +
-      S.map(function(it){ var d = dueInfo(t, it), L = d.last;
-        return '<tr><td>' + esc(it.en || it.name) + '</td><td>' + [it.mi ? 'every ' + it.mi.toLocaleString('en-US') + ' mi' : '', it.mo ? 'every ' + it.mo + ' month' + (it.mo !== 1 ? 's' : '') : ''].filter(Boolean).join(' or ') + '</td>' +
-          '<td>' + (L ? fd(L.date) + (num(L.mileage) ? ' · ' + num(L.mileage).toLocaleString('en-US') + ' mi' : '') : (it.id === 'annual' && _tdocs[t.id] && _tdocs[t.id].exp ? 'see annual inspection report on file' : '—')) + '</td>' +
-          '<td>' + [d.nextMi ? d.nextMi.toLocaleString('en-US') + ' mi' : '', d.nextDate ? fd(d.nextDate) : ''].filter(Boolean).join(' or ') + (d.status === 'overdue' ? ' <b style="color:#B91C1C;">(OVERDUE)</b>' : '') + '</td></tr>'; }).join('') + '</table>' +
-      '<h2>3. Record of inspections, repairs and maintenance</h2>' +
+      '<h2>2. Record of inspections, repairs and maintenance</h2>' +
       (recs.length ? '<table><tr><th style="width:80px;">Date</th><th style="width:80px;">Odometer</th><th>Type of work</th><th>Description</th><th>Performed by</th><th class="r" style="width:70px;">Cost</th></tr>' +
         recs.map(function(r){ return '<tr><td>' + fd(r.date) + '</td><td>' + (num(r.mileage) ? num(r.mileage).toLocaleString('en-US') : '') + '</td><td>' + esc(r.category || '') + '</td><td>' + esc(r.description || '') + (r.receiptDriveLink ? ' <span class="small">(receipt on file)</span>' : '') + '</td><td>' + esc(r.vendor || '') + '</td><td class="r">' + (num(r.cost) ? '$' + num(r.cost).toFixed(2) : '') + '</td></tr>'; }).join('') + '</table>'
         : '<p>No inspection, repair or maintenance records entered yet.</p>') +

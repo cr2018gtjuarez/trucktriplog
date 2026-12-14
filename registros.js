@@ -341,6 +341,7 @@
       '<div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.45;max-width:640px;">FMCSA (49 CFR 390.15) pide una lista de los accidentes de los últimos 3 años, con las copias de los reportes de la policía, el estado o el seguro. Para DOT es accidente si hubo un muerto, un herido atendido fuera del lugar, o un vehículo que salió en grúa. Lo demás se guarda aquí como incidente.</div></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="accNew()">+ Registrar accidente</button><button class="btn-sm" onclick="accPrintRegister()">🖨️ Imprimir Accident Register</button></div></div>' +
       '<div class="g3" style="margin-top:12px;">' + tile(rec3.length, 'Cuentan para DOT (3 años)', rec3.length ? '#DC2626' : '#16A34A') + tile(all.length - all.filter(accRecordable).length, 'Incidentes', '#475569') + tile(pend.length, 'Reportes del driver por revisar', pend.length ? '#B45309' : '#16A34A') + '</div></div>';
+    try { html += await certHtml(all); } catch(e){ console.warn('cert', e); }
     if (pend.length && !_accEdit) html += '<div class="card" style="border:2px solid #FDBA74;background:#FFF7ED;"><div style="font-weight:800;color:#9A3412;">📝 ' + pend.length + ' reporte' + (pend.length !== 1 ? 's' : '') + ' del driver por revisar</div><div style="font-size:12px;color:#7C2D12;margin-top:2px;">Ábrelo, completa lo que falte (policía, seguro) y guárdalo.</div></div>';
     if (_accEdit) html += formHtml(_accEdit);
     html += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div class="card-title" style="margin:0;">Historial</div>' +
@@ -360,14 +361,21 @@
     box.innerHTML = html;
   };
   window.accPrintRegister = async function(){
-    var all = await accLoad(true), from3 = threeYearsAgo(), to = today();
+    var all = await accLoad(true), from3 = threeYearsAgo(), to = today(); if (CERT_START + '-01' > from3) from3 = CERT_START + '-01';
     var L = all.filter(function(a){ return accRecordable(a) && (a.date || '') >= from3; }).sort(function(a, b){ return (a.date || '').localeCompare(b.date || ''); });
+    var certPrintHtml = async function(all){
+      var C = await certLoad(true), M = monthsFromStart().filter(function(k){ return C[k]; });
+      if (!M.length) return '<div class="sig"><div>Certified by (name / title)</div><div>Signature</div><div>Date</div></div>';
+      return '<h2>Certification of accident register</h2><p class="small">Each month listed below, the named official reviewed this accident register and certified that it is complete and accurate, and that the motor carrier maintains the register and copies of required accident reports (49 CFR 390.15). Register maintained since ' + mLabel(CERT_START, true) + '.</p>' +
+        '<table><tr><th>Month</th><th style="width:80px;">DOT-recordable accidents</th><th>Certified by</th><th style="width:80px;">Date signed</th><th style="width:150px;">Signature</th></tr>' +
+        M.map(function(k){ var c = C[k]; return '<tr><td>' + mLabel(k, true) + '</td><td>' + (c.dot || 0) + '</td><td>' + esc(c.name || '') + (c.title ? ', ' + esc(c.title) : '') + '</td><td>' + fd(c.signedDate || String(c.signedAt || '').slice(0, 10)) + '</td><td>' + (c.signature ? '<img src="' + c.signature + '" style="height:38px;max-width:140px;object-fit:contain;">' : '') + '</td></tr>'; }).join('') + '</table>';
+    };
     var body = coHeader('ACCIDENT REGISTER', '49 CFR 390.15(b) · Period ' + fd(from3) + ' – ' + fd(to)) +
       '<table><tr><th style="width:74px;">Date</th><th>City / town (or nearest) </th><th style="width:44px;">State</th><th>Driver name</th><th style="width:60px;">Injuries</th><th style="width:66px;">Fatalities</th><th style="width:90px;">Hazmat released (other than fuel from vehicle tanks)</th><th style="width:96px;">Copies of required reports on file</th></tr>' +
       (L.length ? L.map(function(a){ return '<tr><td>' + fd(a.date) + '</td><td>' + esc(a.city || '') + '</td><td>' + esc(a.state || '') + '</td><td>' + esc(a.driverName || '') + '</td><td>' + esc(a.injuries || 0) + '</td><td>' + esc(a.fatalities || 0) + '</td><td>' + (a.hazmat === 'yes' ? 'Yes' : 'No') + '</td><td>' + ((a.files && a.files.length) || a.policeReport ? 'Yes' : 'No') + '</td></tr>'; }).join('')
         : '<tr><td colspan="8" style="text-align:center;padding:18px;font-weight:700;">No DOT-recordable accidents during this period.</td></tr>') + '</table>' +
       '<p class="small" style="margin-top:10px;">Accident (49 CFR 390.5): an occurrence involving a commercial motor vehicle operating on a highway in interstate or intrastate commerce which results in a fatality; bodily injury to a person who, as a result of the injury, immediately receives medical treatment away from the scene; or one or more motor vehicles incurring disabling damage requiring them to be towed from the scene. Records are kept for 3 years after the date of each accident.</p>' +
-      '<div class="sig"><div>Certified by (name / title)</div><div>Signature</div><div>Date</div></div>';
+      await certPrintHtml(all);
     printHtml('Accident Register', body);
   };
   window.accPrintOne = async function(id){
@@ -383,6 +391,84 @@
       '<h2>Insurance and cost</h2><table>' + row('Claim number', a.claimNo) + row('Claim status', { open: 'Open', closed: 'Closed', none: 'No claim' }[a.claimStatus] || '') + row('Repair cost', num(a.repairCost) ? '$' + num(a.repairCost).toFixed(2) : '') + row('Deductible', num(a.deductible) ? '$' + num(a.deductible).toFixed(2) : '') + row('Days out of service', a.daysOut) + '</table>' +
       ((a.files && a.files.length) ? '<h2>Photos and documents on file</h2><ul>' + a.files.map(function(f){ return '<li>' + esc(f.name || 'file') + ' — <a href="' + esc(f.link) + '">' + esc(f.link) + '</a></li>'; }).join('') + '</ul>' : '');
     printHtml('Accident ' + fd(a.date), body);
+  };
+
+  // ---------- CERTIFICACIÓN MENSUAL DEL REGISTRO (constancia firmada de que se lleva el registro, aunque sea en ceros) ----------
+  var CERT_START = '2026-07';
+  var _certs = null, _certsAt = 0, _certPending = null, _certSig = null;
+  var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function monthsFromStart(){ var out = [], p = CERT_START.split('-'), y = +p[0], m = +p[1], now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
+    while (y < cy || (y === cy && m <= cm)){ out.push(y + '-' + String(m).padStart(2, '0')); m++; if (m > 12){ m = 1; y++; } } return out; }
+  function mLabel(k, en){ var p = k.split('-'); return en ? MON[+p[1] - 1] + ' ' + p[0] : MES[+p[1] - 1] + ' ' + p[0]; }
+  function monthEnd(k){ var p = k.split('-'); return iso(new Date(+p[0], +p[1], 0)); }
+  function monthStats(all, k){ var a = all.filter(function(x){ return String(x.date || '').slice(0, 7) === k; }); return { dot: a.filter(accRecordable).length, inc: a.filter(function(x){ return !accRecordable(x); }).length }; }
+  async function certLoad(force){
+    var d = fb(); if (!d) return _certs || {};
+    if (_certs && !force && Date.now() - _certsAt < 30000) return _certs;
+    try { var s = await d.collection('accidentCerts').get(); var o = {}; s.forEach(function(x){ o[x.id] = x.data(); }); _certs = o; _certsAt = Date.now(); } catch(e){ console.warn('accidentCerts', e); }
+    return _certs || {};
+  }
+  async function certHtml(all){
+    var C = await certLoad(), M = monthsFromStart(), cur = today().slice(0, 7);
+    var pend = M.filter(function(k){ return !C[k] && k < cur; });
+    var stale = M.filter(function(k){ var c = C[k]; if (!c) return false; var s = monthStats(all, k); return s.dot !== c.dot || s.inc !== c.inc; });
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div class="card-title" style="margin:0;">✍️ Certificación del registro</div>' +
+      '<div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.45;max-width:620px;">Cada mes firmas que revisaste el registro y que está completo, aunque no haya accidentes. Así queda constancia de que la compañía lleva el registro desde ' + mLabel(CERT_START) + '. Las firmas salen en el Accident Register impreso.</div></div>' +
+      (pend.length ? '<button class="btn-sm" style="background:var(--accent);color:#fff;border:none;" onclick="certOpen(\'pend\')">✍️ Certificar ' + pend.length + ' mes' + (pend.length !== 1 ? 'es' : '') + ' pendiente' + (pend.length !== 1 ? 's' : '') + '</button>' : '') + '</div>' +
+      (stale.length ? '<div style="font-size:12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 9px;margin-top:8px;">⚠️ Cambiaron los accidentes de ' + stale.map(function(k){ return mLabel(k); }).join(', ') + ' después de firmar. Vuelve a certificar ese mes.</div>' : '') +
+      '<div style="margin-top:8px;">' + M.slice().reverse().map(function(k){
+        var c = C[k], s = monthStats(all, k), isCur = k === cur, chg = c && (s.dot !== c.dot || s.inc !== c.inc);
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">' +
+          '<div style="flex:1;min-width:0;"><b style="text-transform:capitalize;">' + mLabel(k) + '</b><div style="font-size:11px;color:var(--text3);">' + (s.dot ? s.dot + ' accidente' + (s.dot !== 1 ? 's' : '') + ' DOT' : 'Sin accidentes DOT') + (s.inc ? ' · ' + s.inc + ' incidente' + (s.inc !== 1 ? 's' : '') : '') + '</div></div>' +
+          (c ? '<div style="text-align:right;display:flex;align-items:center;gap:8px;">' + (c.signature ? '<img src="' + c.signature + '" style="height:30px;max-width:90px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:4px;">' : '') + '<div><div style="font-size:11.5px;font-weight:700;color:' + (chg ? '#B45309' : '#16A34A') + ';">' + (chg ? '⚠️ Firmado, pero cambió' : '✅ Certificado') + '</div><div style="font-size:10.5px;color:var(--text3);">' + esc(c.name || '') + ' · ' + fd(c.signedDate || String(c.signedAt || '').slice(0, 10)) + '</div>' + (chg ? '<button class="btn-sm" style="padding:2px 8px;font-size:11px;margin-top:2px;" onclick="certOpen(\'' + k + '\')">Volver a firmar</button>' : '') + '</div></div>'
+            : isCur ? '<span style="font-size:11.5px;color:var(--text3);">Se certifica al terminar el mes</span>'
+            : '<button class="btn-sm" style="padding:4px 10px;" onclick="certOpen(\'' + k + '\')">✍️ Certificar</button>') + '</div>';
+      }).join('') + '</div></div>';
+  }
+  window.certOpen = async function(which){
+    var all = await accLoad(), C = await certLoad(), cur = today().slice(0, 7);
+    var months = which === 'pend' ? monthsFromStart().filter(function(k){ return !C[k] && k < cur; }) : [which];
+    if (!months.length) return; _certPending = months;
+    var u = user() || {}, co = company();
+    var myName = u.firstName && u.lastName ? u.firstName + ' ' + u.lastName : (co.ownerName || 'Leonardo Juarez');
+    var rows = months.map(function(k){ var s = monthStats(all, k); return '<li><span style="text-transform:capitalize;">' + mLabel(k) + '</span>: <b>' + (s.dot ? s.dot + ' accidente' + (s.dot !== 1 ? 's' : '') + ' DOT' : 'sin accidentes DOT') + '</b>' + (s.inc ? ' · ' + s.inc + ' incidente(s)' : '') + '</li>'; }).join('');
+    var ov = document.createElement('div'); ov.id = 'cert-ov';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text,#111);border-radius:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:16px;box-sizing:border-box;">' +
+      '<div style="font-size:16px;font-weight:900;margin-bottom:6px;">✍️ Certificar el registro de accidentes</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5;">' + rows + '</ul>' +
+      '<div style="font-size:12.5px;background:var(--bg3,#F8FAFC);border:1px solid var(--border,#E5E7EB);border-radius:10px;padding:9px 10px;line-height:1.45;">Certifico que revisé el registro de accidentes de ' + esc(coName()) + ' (USDOT ' + esc(coDot()) + ') de ' + (months.length > 1 ? 'estos meses' : 'este mes') + ', que está completo y correcto, y que la compañía lleva este registro y guarda las copias de los reportes como pide 49 CFR 390.15.</div>' +
+      '<div class="g2" style="margin-top:10px;"><div class="field"><label>Nombre</label><input id="cert-name" value="' + esc(myName) + '"/></div><div class="field"><label>Cargo</label><input id="cert-title" value="Owner / Safety Manager"/></div></div>' +
+      '<label style="display:block;font-size:11px;font-weight:700;color:var(--text3,#64748B);margin-top:8px;">FIRMA CON EL DEDO O EL MOUSE</label>' +
+      '<canvas id="cert-sig" style="width:100%;height:150px;border:2px solid #94A3B8;border-radius:12px;background:#fff;touch-action:none;display:block;"></canvas>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button class="btn-save" style="width:auto;padding:10px 20px;margin:0;" onclick="certSave(this)">Firmar y certificar</button><button class="btn-sm" onclick="certSigClear()">Borrar firma</button><button class="btn-sm" onclick="certClose()">Cancelar</button></div></div>';
+    document.body.appendChild(ov);
+    var cv = $('cert-sig'), r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+    var ctx = cv.getContext('2d'); ctx.scale(k, k); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0F172A';
+    var drawing = false, last = null; _certSig = { cv: cv, ctx: ctx, has: false };
+    var pt = function(e){ var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    cv.addEventListener('pointerdown', function(e){ drawing = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault(); });
+    cv.addEventListener('pointermove', function(e){ if (!drawing) return; var p = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; _certSig.has = true; e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev){ cv.addEventListener(ev, function(){ drawing = false; }); });
+  };
+  window.certSigClear = function(){ if (!_certSig) return; _certSig.ctx.clearRect(0, 0, _certSig.cv.width, _certSig.cv.height); _certSig.has = false; };
+  window.certClose = function(){ var o = $('cert-ov'); if (o) o.remove(); _certSig = null; _certPending = null; };
+  window.certSave = async function(btn){
+    if (!_certSig || !_certSig.has){ alert('Firma en el cuadro blanco.'); return; }
+    var name = ($('cert-name').value || '').trim(), title = ($('cert-title').value || '').trim();
+    if (!name){ alert('Escribe tu nombre.'); return; }
+    var sc = document.createElement('canvas'), src = _certSig.cv; sc.width = 360; sc.height = Math.round(360 * src.height / src.width);
+    var c2 = sc.getContext('2d'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, sc.width, sc.height); c2.drawImage(src, 0, 0, sc.width, sc.height);
+    var sig = sc.toDataURL('image/png');
+    var d = fb(); if (!d){ alert('Sin conexión.'); return; }
+    if (btn){ btn.disabled = true; btn.textContent = 'Guardando…'; }
+    try {
+      var all = await accLoad(true), u = user() || {}, now = new Date().toISOString();
+      for (var k of _certPending){ var s = monthStats(all, k);
+        await d.collection('accidentCerts').doc(k).set(clean({ month: k, dot: s.dot, inc: s.inc, name: name, title: title, signature: sig, signedAt: now, signedDate: today(), by: u.username || '', statement: 'I certify that I have reviewed the accident register of ' + coName() + ' (USDOT ' + coDot() + ') for ' + mLabel(k, true) + ', that it is complete and accurate, and that the motor carrier maintains this register and copies of required accident reports as required by 49 CFR 390.15.' })); }
+      var n = _certPending.length; certClose(); _certsAt = 0; toast('✓ ' + n + ' mes' + (n !== 1 ? 'es' : '') + ' certificado' + (n !== 1 ? 's' : '')); accRender(true);
+    } catch(e){ alert('No se pudo guardar: ' + (e.message || e)); if (btn){ btn.disabled = false; btn.textContent = 'Firmar y certificar'; } }
   };
 
   // ---------- DRIVER ----------
